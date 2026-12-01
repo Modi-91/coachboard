@@ -119,6 +119,14 @@
     "PLAYER_FOULED_OUT": "Ce joueur est exclu (5 fautes).",
     "NOTHING_TO_CORRECT": "Il n'y a rien à corriger.",
     "STORAGE_UNAVAILABLE": "Le stockage local est indisponible. La navigation privée peut le bloquer.",
+    "MATCH_NOT_FOUND": "Match introuvable.",
+    "MATCH_ENDED": "Ce match est terminé. Reprenez-le pour saisir des actions.",
+    "MATCH_READ_ONLY": "Ce match est en lecture seule sur cet appareil : la saisie continue sur un autre téléphone.",
+    "PLAYER_NOT_IN_MATCH": "Ce joueur ne participe pas à ce match.",
+    "CANNOT_ADVANCE_PERIOD": "Le score n'est pas à égalité : terminez le match.",
+    "NOTHING_TO_UNDO": "Il n'y a rien à annuler.",
+    "EVENT_NOT_FOUND": "Action introuvable.",
+    "NO_PLAYERS_SELECTED": "Sélectionnez au moins un joueur.",
     "UNKNOWN": "Une erreur est survenue. Réessayez.",
     "required": "Obligatoire"
   }

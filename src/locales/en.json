@@ -119,6 +119,14 @@
     "PLAYER_FOULED_OUT": "This player has fouled out.",
     "NOTHING_TO_CORRECT": "There is nothing to correct.",
     "STORAGE_UNAVAILABLE": "Local storage is unavailable. Private browsing may block it.",
+    "MATCH_NOT_FOUND": "Game not found.",
+    "MATCH_ENDED": "This game is over. Resume it to record actions.",
+    "MATCH_READ_ONLY": "This game is read-only on this device: recording continues on another phone.",
+    "PLAYER_NOT_IN_MATCH": "This player is not in this game.",
+    "CANNOT_ADVANCE_PERIOD": "The score is not tied: end the game instead.",
+    "NOTHING_TO_UNDO": "There is nothing to undo.",
+    "EVENT_NOT_FOUND": "Action not found.",
+    "NO_PLAYERS_SELECTED": "Select at least one player.",
     "UNKNOWN": "Something went wrong. Please try again.",
     "required": "Required"
   }
