@@ -2,6 +2,7 @@ import { Arc, Circle, Group, Layer, Line, Rect, Stage } from 'react-konva';
 import type { KonvaEventObject } from 'konva/lib/Node';
 import { useMemo, type ReactNode } from 'react';
 import { COURT, CORNER_THREE_MAX_Y, type CourtPoint } from '@/core/court/geometry';
+import { COURT_PADDING } from './courtLayout';
 import { readCourtColors } from './courtTheme';
 
 export interface CourtMarker {
@@ -25,7 +26,7 @@ export interface HalfCourtProps {
   ariaLabel: string;
 }
 
-const PADDING = 0.35; // metres of floor drawn around the lines
+const PADDING = COURT_PADDING;
 
 /**
  * FIBA half court drawn in metres and scaled to the available width.
