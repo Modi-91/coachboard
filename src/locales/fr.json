@@ -1,0 +1,125 @@
+{
+  "app": {
+    "name": "CoachBoard",
+    "tagline": "Stats en direct, carte des tirs et playbook pour les coachs de basket"
+  },
+  "nav": {
+    "teams": "Équipes",
+    "settings": "Paramètres",
+    "main": "Navigation principale",
+    "skipToContent": "Aller au contenu"
+  },
+  "common": {
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "delete": "Supprimer",
+    "edit": "Modifier",
+    "add": "Ajouter",
+    "close": "Fermer",
+    "back": "Retour",
+    "loading": "Chargement…",
+    "optional": "facultatif",
+    "comingSoon": "Bientôt disponible"
+  },
+  "onboarding": {
+    "title": "Bienvenue sur CoachBoard",
+    "subtitle": "Choisissez votre langue. Vous pourrez la changer dans les paramètres.",
+    "continue": "Continuer",
+    "privacy": "Tout ce que vous saisissez reste sur cet appareil. Pas de compte, pas de serveur."
+  },
+  "teams": {
+    "title": "Équipes",
+    "new": "Nouvelle équipe",
+    "edit": "Modifier l'équipe",
+    "name": "Nom de l'équipe",
+    "namePlaceholder": "ex. Lions universitaires",
+    "season": "Saison",
+    "seasonPlaceholder": "ex. 2026-27",
+    "players_one": "{{count}} joueur",
+    "players_other": "{{count}} joueurs",
+    "emptyTitle": "Aucune équipe",
+    "emptyBody": "Créez votre équipe et votre effectif pour commencer à suivre vos matchs.",
+    "createFirst": "Créer mon équipe",
+    "deleteTitle": "Supprimer {{name}} ?",
+    "deleteBody": "L'équipe et son effectif seront supprimés de cet appareil. Cette action est définitive.",
+    "created": "Équipe créée",
+    "updated": "Équipe modifiée",
+    "deleted": "Équipe supprimée",
+    "notFound": "Cette équipe n'existe plus."
+  },
+  "roster": {
+    "title": "Effectif",
+    "addPlayer": "Ajouter un joueur",
+    "editPlayer": "Modifier le joueur",
+    "saveAndAdd": "Enregistrer et ajouter un autre",
+    "firstName": "Prénom",
+    "lastName": "Nom",
+    "jersey": "Numéro habituel",
+    "jerseyHint": "0, 00 ou de 1 à 99",
+    "emptyTitle": "Aucun joueur",
+    "emptyBody": "Ajoutez les joueurs de votre effectif avec leur numéro de maillot habituel.",
+    "duplicateWarning": "Le numéro {{jersey}} est utilisé par plusieurs joueurs. C'est possible dans l'effectif, mais chaque joueur doit avoir un numéro unique pendant un match.",
+    "deleteTitle": "Retirer {{name}} ?",
+    "deleteBody": "Le joueur sera retiré de l'effectif sur cet appareil.",
+    "added": "Joueur ajouté",
+    "updated": "Joueur modifié",
+    "removed": "Joueur retiré",
+    "count_one": "{{count}} joueur",
+    "count_other": "{{count}} joueurs"
+  },
+  "settings": {
+    "title": "Paramètres",
+    "language": "Langue",
+    "theme": "Thème",
+    "themes": {
+      "dark": "Sombre",
+      "light": "Clair",
+      "system": "Système"
+    },
+    "storage": {
+      "title": "Données sur cet appareil",
+      "persistent": "Stockage persistant",
+      "granted": "Accordé : le navigateur n'effacera pas vos données automatiquement.",
+      "notGranted": "Non accordé : le navigateur peut effacer les données si l'application n'est pas utilisée pendant un moment (surtout Safari sur iPhone). Installez l'application et faites des sauvegardes régulières.",
+      "unsupported": "Non pris en charge par ce navigateur. Faites des sauvegardes régulières.",
+      "request": "Demander le stockage persistant",
+      "usage": "{{used}} utilisés",
+      "lastBackup": "Dernière sauvegarde",
+      "never": "Jamais",
+      "backupComingSoon": "La sauvegarde complète et la restauration arrivent dans une prochaine version.",
+      "badge": {
+        "granted": "Activé",
+        "not-granted": "Désactivé",
+        "unsupported": "Indisponible"
+      }
+    },
+    "about": {
+      "title": "À propos",
+      "version": "Version {{version}}",
+      "source": "Code source sur GitHub",
+      "license": "Open source, licence MIT"
+    }
+  },
+  "pwa": {
+    "installTitle": "Installer CoachBoard",
+    "installAndroid": "Ajoutez l'application à l'écran d'accueil pour l'utiliser en plein écran et hors ligne.",
+    "installButton": "Installer",
+    "installIos": "Sur iPhone : touchez Partager, puis « Sur l'écran d'accueil ».",
+    "dismiss": "Plus tard",
+    "updateAvailable": "Une nouvelle version est disponible.",
+    "reload": "Mettre à jour",
+    "offlineReady": "CoachBoard fonctionne maintenant hors ligne."
+  },
+  "errors": {
+    "VALIDATION_FAILED": "Certains champs ne sont pas valides.",
+    "TEAM_NOT_FOUND": "Équipe introuvable.",
+    "PLAYER_NOT_FOUND": "Joueur introuvable.",
+    "INVALID_JERSEY_NUMBER": "Utilisez 0, 00 ou un numéro de 1 à 99.",
+    "DUPLICATE_JERSEY_NUMBER": "Ce numéro est déjà pris dans ce match.",
+    "PLAYER_FOULED_OUT": "Ce joueur est exclu (5 fautes).",
+    "NOTHING_TO_CORRECT": "Il n'y a rien à corriger.",
+    "STORAGE_UNAVAILABLE": "Le stockage local est indisponible. La navigation privée peut le bloquer.",
+    "UNKNOWN": "Une erreur est survenue. Réessayez.",
+    "required": "Obligatoire"
+  }
+}

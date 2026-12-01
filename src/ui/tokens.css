@@ -1,0 +1,45 @@
+/*
+ * Design tokens: the single source of truth for colors.
+ * Dark theme is the default (readable in a gym and on the bench).
+ * Every pair used for text is checked for WCAG AA contrast in src/ui/tokens.test.ts.
+ */
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --cb-bg: #0e1116;
+  --cb-surface: #171b22;
+  --cb-surface-2: #1f2530;
+  --cb-border: #2b3240;
+  --cb-text: #f2f4f7;
+  --cb-text-muted: #a3acbb;
+  --cb-accent: #ff7a1a;
+  --cb-accent-hover: #ff8f3d;
+  --cb-on-accent: #14171c;
+  --cb-made: #22c55e;
+  --cb-missed: #ef4444;
+  --cb-warning: #f59e0b;
+  --cb-on-status: #14171c;
+  --cb-court: #c98b4f;
+  --cb-court-line: #fdf8f2;
+  --cb-focus: #ffb37a;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --cb-bg: #f7f7f5;
+  --cb-surface: #ffffff;
+  --cb-surface-2: #eef0f3;
+  --cb-border: #d5d9e0;
+  --cb-text: #14171c;
+  --cb-text-muted: #4f5866;
+  --cb-accent: #c45200;
+  --cb-accent-hover: #a84600;
+  --cb-on-accent: #ffffff;
+  --cb-made: #15803d;
+  --cb-missed: #b91c1c;
+  --cb-warning: #b45309;
+  --cb-on-status: #ffffff;
+  --cb-court: #e3b47e;
+  --cb-court-line: #ffffff;
+  --cb-focus: #c45200;
+}

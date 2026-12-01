@@ -1,0 +1,31 @@
+import { createHashRouter, RouterProvider } from 'react-router-dom';
+import { useSettings } from './settings-context';
+import { AppShell } from './AppShell';
+import { LanguageScreen } from '@/features/onboarding/LanguageScreen';
+import { TeamsPage } from '@/features/teams/TeamsPage';
+import { TeamDetailPage } from '@/features/teams/TeamDetailPage';
+import { SettingsPage } from '@/features/settings/SettingsPage';
+import { UpdatePrompt } from '@/pwa/UpdatePrompt';
+
+// Hash routing: works on GitHub Pages and any static host without server rewrites.
+const router = createHashRouter([
+  {
+    element: <AppShell />,
+    children: [
+      { index: true, element: <TeamsPage /> },
+      { path: 'teams/:teamId', element: <TeamDetailPage /> },
+      { path: 'settings', element: <SettingsPage /> },
+      { path: '*', element: <TeamsPage /> },
+    ],
+  },
+]);
+
+export function App() {
+  const { settings } = useSettings();
+  return (
+    <>
+      <UpdatePrompt />
+      {settings.language === null ? <LanguageScreen /> : <RouterProvider router={router} />}
+    </>
+  );
+}

@@ -1,0 +1,97 @@
+import { DomainError } from '@/core/errors';
+import { newId } from '@/core/ids';
+import {
+  playerInputSchema,
+  teamInputSchema,
+  type Player,
+  type PlayerInput,
+  type Team,
+  type TeamInput,
+} from '@/core/schemas/team';
+import { db as defaultDb, type CoachBoardDB } from './db';
+
+function parseOrThrow<T>(
+  result: { success: true; data: T } | { success: false; error: unknown },
+): T {
+  if (!result.success) throw new DomainError('VALIDATION_FAILED', { issues: result.error });
+  return result.data;
+}
+
+const now = () => new Date().toISOString();
+
+export function createTeamRepository(db: CoachBoardDB = defaultDb) {
+  return {
+    async createTeam(input: TeamInput): Promise<Team> {
+      const data = parseOrThrow(teamInputSchema.safeParse(input));
+      const timestamp = now();
+      const team: Team = { id: newId(), ...data, createdAt: timestamp, updatedAt: timestamp };
+      await db.teams.add(team);
+      return team;
+    },
+
+    async updateTeam(id: string, input: TeamInput): Promise<Team> {
+      const data = parseOrThrow(teamInputSchema.safeParse(input));
+      const existing = await db.teams.get(id);
+      if (!existing) throw new DomainError('TEAM_NOT_FOUND', { id });
+      const team: Team = { ...existing, ...data, updatedAt: now() };
+      await db.teams.put(team);
+      return team;
+    },
+
+    /** Deletes a team and its whole roster in one transaction. */
+    async deleteTeam(id: string): Promise<void> {
+      await db.transaction('rw', db.teams, db.players, async () => {
+        await db.players.where('teamId').equals(id).delete();
+        await db.teams.delete(id);
+      });
+    },
+
+    async listTeams(): Promise<Team[]> {
+      const teams = await db.teams.toArray();
+      return teams.sort((a, b) => a.name.localeCompare(b.name));
+    },
+
+    async getTeam(id: string): Promise<Team | undefined> {
+      return db.teams.get(id);
+    },
+
+    async addPlayer(teamId: string, input: PlayerInput): Promise<Player> {
+      const data = parseOrThrow(playerInputSchema.safeParse(input));
+      if (!(await db.teams.get(teamId))) throw new DomainError('TEAM_NOT_FOUND', { id: teamId });
+      const timestamp = now();
+      const player: Player = {
+        id: newId(),
+        teamId,
+        ...data,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+      };
+      await db.players.add(player);
+      return player;
+    },
+
+    async updatePlayer(id: string, input: PlayerInput): Promise<Player> {
+      const data = parseOrThrow(playerInputSchema.safeParse(input));
+      const existing = await db.players.get(id);
+      if (!existing) throw new DomainError('PLAYER_NOT_FOUND', { id });
+      const player: Player = { ...existing, ...data, updatedAt: now() };
+      await db.players.put(player);
+      return player;
+    },
+
+    /**
+     * Removes a player from the roster. Once matches exist (step 2), this will also
+     * anonymise or remove the player's match data (GDPR right to erasure).
+     */
+    async deletePlayer(id: string): Promise<void> {
+      await db.players.delete(id);
+    },
+
+    async listPlayers(teamId: string): Promise<Player[]> {
+      return db.players.where('teamId').equals(teamId).toArray();
+    },
+  };
+}
+
+export type TeamRepository = ReturnType<typeof createTeamRepository>;
+export const teamRepository = createTeamRepository();

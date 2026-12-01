@@ -1,0 +1,125 @@
+{
+  "app": {
+    "name": "CoachBoard",
+    "tagline": "Live stats, shot charts and playbook for basketball coaches"
+  },
+  "nav": {
+    "teams": "Teams",
+    "settings": "Settings",
+    "main": "Main navigation",
+    "skipToContent": "Skip to content"
+  },
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "add": "Add",
+    "close": "Close",
+    "back": "Back",
+    "loading": "Loading…",
+    "optional": "optional",
+    "comingSoon": "Coming soon"
+  },
+  "onboarding": {
+    "title": "Welcome to CoachBoard",
+    "subtitle": "Choose your language. You can change it later in Settings.",
+    "continue": "Continue",
+    "privacy": "Everything you enter stays on this device. No account, no server."
+  },
+  "teams": {
+    "title": "Teams",
+    "new": "New team",
+    "edit": "Edit team",
+    "name": "Team name",
+    "namePlaceholder": "e.g. University Lions",
+    "season": "Season",
+    "seasonPlaceholder": "e.g. 2026-27",
+    "players_one": "{{count}} player",
+    "players_other": "{{count}} players",
+    "emptyTitle": "No team yet",
+    "emptyBody": "Create your team and roster to start tracking games.",
+    "createFirst": "Create my team",
+    "deleteTitle": "Delete {{name}}?",
+    "deleteBody": "The team and its roster will be removed from this device. This cannot be undone.",
+    "created": "Team created",
+    "updated": "Team updated",
+    "deleted": "Team deleted",
+    "notFound": "This team no longer exists."
+  },
+  "roster": {
+    "title": "Roster",
+    "addPlayer": "Add player",
+    "editPlayer": "Edit player",
+    "saveAndAdd": "Save and add another",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "jersey": "Usual number",
+    "jerseyHint": "0, 00 or 1 to 99",
+    "emptyTitle": "No players yet",
+    "emptyBody": "Add the players of your squad with their usual jersey number.",
+    "duplicateWarning": "Number {{jersey}} is used by several players. That is fine in the roster, but each player needs a unique number in a game.",
+    "deleteTitle": "Remove {{name}}?",
+    "deleteBody": "The player will be removed from the roster on this device.",
+    "added": "Player added",
+    "updated": "Player updated",
+    "removed": "Player removed",
+    "count_one": "{{count}} player",
+    "count_other": "{{count}} players"
+  },
+  "settings": {
+    "title": "Settings",
+    "language": "Language",
+    "theme": "Theme",
+    "themes": {
+      "dark": "Dark",
+      "light": "Light",
+      "system": "System"
+    },
+    "storage": {
+      "title": "Data on this device",
+      "persistent": "Persistent storage",
+      "granted": "Granted: the browser will not clear your data automatically.",
+      "notGranted": "Not granted: the browser may clear data if the app is unused for a while (especially Safari on iPhone). Install the app and make regular backups.",
+      "unsupported": "Not supported by this browser. Make regular backups.",
+      "request": "Request persistent storage",
+      "usage": "{{used}} used",
+      "lastBackup": "Last backup",
+      "never": "Never",
+      "backupComingSoon": "Full backup and restore arrive in a later version.",
+      "badge": {
+        "granted": "On",
+        "not-granted": "Off",
+        "unsupported": "N/A"
+      }
+    },
+    "about": {
+      "title": "About",
+      "version": "Version {{version}}",
+      "source": "Source code on GitHub",
+      "license": "Open source, MIT license"
+    }
+  },
+  "pwa": {
+    "installTitle": "Install CoachBoard",
+    "installAndroid": "Add the app to your home screen for full-screen use and offline access.",
+    "installButton": "Install",
+    "installIos": "On iPhone: tap Share, then “Add to Home Screen”.",
+    "dismiss": "Not now",
+    "updateAvailable": "A new version is available.",
+    "reload": "Update",
+    "offlineReady": "CoachBoard now works offline."
+  },
+  "errors": {
+    "VALIDATION_FAILED": "Some fields are invalid.",
+    "TEAM_NOT_FOUND": "Team not found.",
+    "PLAYER_NOT_FOUND": "Player not found.",
+    "INVALID_JERSEY_NUMBER": "Use 0, 00 or a number from 1 to 99.",
+    "DUPLICATE_JERSEY_NUMBER": "This number is already taken in this game.",
+    "PLAYER_FOULED_OUT": "This player has fouled out.",
+    "NOTHING_TO_CORRECT": "There is nothing to correct.",
+    "STORAGE_UNAVAILABLE": "Local storage is unavailable. Private browsing may block it.",
+    "UNKNOWN": "Something went wrong. Please try again.",
+    "required": "Required"
+  }
+}
