@@ -1,0 +1,87 @@
+import type { TFunction } from 'i18next';
+import { periodInfo } from '@/core/match/periods';
+import type { HistoryItem, MatchState } from '@/core/match/replay';
+import type { Match, MatchEvent } from '@/core/schemas/match';
+
+export function periodLabel(
+  t: TFunction,
+  period: number,
+  format: Match['format'],
+  long = false,
+): string {
+  const { kind, n } = periodInfo(period, format);
+  return t(long ? `periods.${kind}_long` : `periods.${kind}`, { n });
+}
+
+export function jerseyOf(match: Pick<Match, 'players'>, playerId: string): string {
+  return match.players.find((player) => player.playerId === playerId)?.jersey ?? '?';
+}
+
+/** One-line, translated description of any event, for the history list. */
+export function describeEvent(
+  t: TFunction,
+  match: Match,
+  state: MatchState,
+  event: MatchEvent,
+  payload: MatchEvent['payload'] = event.payload,
+): string {
+  const jersey = (id: string) => jerseyOf(match, id);
+  switch (event.type) {
+    case 'shot': {
+      const p = payload as typeof event.payload;
+      return t('history.items.shot', {
+        jersey: jersey(p.playerId),
+        result: p.made ? t('history.made') : t('history.missed'),
+        value: p.value,
+      });
+    }
+    case 'free_throw': {
+      const p = payload as typeof event.payload;
+      return t('history.items.free_throw', {
+        jersey: jersey(p.playerId),
+        made: p.made,
+        attempted: p.attempted,
+      });
+    }
+    case 'foul': {
+      const p = payload as typeof event.payload;
+      return t('history.items.foul', { jersey: jersey(p.playerId), kind: t(`fouls.${p.kind}`) });
+    }
+    case 'bench_technical':
+      return t('history.items.bench_technical', { target: t(`live.${event.payload.target}`) });
+    case 'opponent_score':
+      return t('history.items.opponent_score', { points: event.payload.points });
+    case 'opponent_foul':
+      return t('history.items.opponent_foul');
+    case 'score_adjustment':
+      return t('history.items.score_adjustment', {
+        team: event.payload.team === 'us' ? match.teamName : match.opponent,
+      });
+    case 'foul_adjustment':
+      return event.payload.team === 'them'
+        ? t('history.items.foul_adjustment_them', { team: match.opponent })
+        : t('history.items.foul_adjustment_us', { jersey: jersey(event.payload.playerId) });
+    case 'period_advance':
+      return t('history.items.period_advance', {
+        period: periodLabel(t, event.payload.to, match.format, true),
+      });
+    case 'match_end':
+      return t('history.items.match_end');
+    case 'void':
+    case 'amend': {
+      const target = state.history.find((item) => item.event.id === event.payload.targetId);
+      const targetText = target
+        ? describeEvent(t, match, state, target.event, target.event.payload)
+        : '?';
+      return t(`history.items.${event.type}`, { target: targetText });
+    }
+  }
+}
+
+export function isEditable(item: HistoryItem): boolean {
+  return !item.voided && ['shot', 'free_throw', 'foul'].includes(item.event.type);
+}
+
+export function matchHref(match: Pick<Match, 'id' | 'status'>): string {
+  return match.status === 'live' ? `/matches/${match.id}/live` : `/matches/${match.id}`;
+}

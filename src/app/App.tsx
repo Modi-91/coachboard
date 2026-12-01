@@ -5,6 +5,8 @@ import { LanguageScreen } from '@/features/onboarding/LanguageScreen';
 import { TeamsPage } from '@/features/teams/TeamsPage';
 import { TeamDetailPage } from '@/features/teams/TeamDetailPage';
 import { SettingsPage } from '@/features/settings/SettingsPage';
+import { MatchesPage } from '@/features/matches/MatchesPage';
+import { MatchSetupPage } from '@/features/matches/MatchSetupPage';
 import { UpdatePrompt } from '@/pwa/UpdatePrompt';
 
 // Hash routing: works on GitHub Pages and any static host without server rewrites.
@@ -14,6 +16,8 @@ const router = createHashRouter([
     children: [
       { index: true, element: <TeamsPage /> },
       { path: 'teams/:teamId', element: <TeamDetailPage /> },
+      { path: 'matches', element: <MatchesPage /> },
+      { path: 'matches/new', element: <MatchSetupPage /> },
       { path: 'settings', element: <SettingsPage /> },
       { path: '*', element: <TeamsPage /> },
     ],
