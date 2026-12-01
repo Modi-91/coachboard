@@ -1,0 +1,82 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import './ui/tokens.css';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* Map design tokens to Tailwind utilities: bg-surface, text-muted, border-border, ... */
+@theme inline {
+  --color-bg: var(--cb-bg);
+  --color-surface: var(--cb-surface);
+  --color-surface-2: var(--cb-surface-2);
+  --color-border: var(--cb-border);
+  --color-text: var(--cb-text);
+  --color-muted: var(--cb-text-muted);
+  --color-accent: var(--cb-accent);
+  --color-accent-hover: var(--cb-accent-hover);
+  --color-on-accent: var(--cb-on-accent);
+  --color-made: var(--cb-made);
+  --color-missed: var(--cb-missed);
+  --color-warning: var(--cb-warning);
+  --color-on-status: var(--cb-on-status);
+  --color-court: var(--cb-court);
+  --color-court-line: var(--cb-court-line);
+  --color-focus: var(--cb-focus);
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --radius-card: 1rem;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+  body {
+    @apply bg-bg text-text font-sans antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  :focus-visible {
+    outline: 2px solid var(--cb-focus);
+    outline-offset: 2px;
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+@utility safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@utility safe-top {
+  padding-top: env(safe-area-inset-top);
+}
+
+@keyframes cb-shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes cb-pop {
+  0% {
+    transform: scale(0.96);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
