@@ -38,9 +38,12 @@ export function createTeamRepository(db: CoachBoardDB = defaultDb) {
       return team;
     },
 
-    /** Deletes a team and its whole roster in one transaction. */
+    /** Deletes a team, its roster, its games and their events in one transaction. */
     async deleteTeam(id: string): Promise<void> {
-      await db.transaction('rw', db.teams, db.players, async () => {
+      await db.transaction('rw', [db.teams, db.players, db.matches, db.events], async () => {
+        const matchIds = await db.matches.where('teamId').equals(id).primaryKeys();
+        await db.events.where('matchId').anyOf(matchIds).delete();
+        await db.matches.where('teamId').equals(id).delete();
         await db.players.where('teamId').equals(id).delete();
         await db.teams.delete(id);
       });
