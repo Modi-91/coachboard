@@ -7,6 +7,7 @@ import { TeamDetailPage } from '@/features/teams/TeamDetailPage';
 import { SettingsPage } from '@/features/settings/SettingsPage';
 import { MatchesPage } from '@/features/matches/MatchesPage';
 import { MatchSetupPage } from '@/features/matches/MatchSetupPage';
+import { LiveMatchPage } from '@/features/matches/LiveMatchPage';
 import { UpdatePrompt } from '@/pwa/UpdatePrompt';
 
 // Hash routing: works on GitHub Pages and any static host without server rewrites.
@@ -18,6 +19,7 @@ const router = createHashRouter([
       { path: 'teams/:teamId', element: <TeamDetailPage /> },
       { path: 'matches', element: <MatchesPage /> },
       { path: 'matches/new', element: <MatchSetupPage /> },
+      { path: 'matches/:matchId/live', element: <LiveMatchPage /> },
       { path: 'settings', element: <SettingsPage /> },
       { path: '*', element: <TeamsPage /> },
     ],
