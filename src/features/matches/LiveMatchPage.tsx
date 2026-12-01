@@ -611,33 +611,84 @@ function MinusOneDialog({
   );
 }
 
+/**
+ * Two taps: how many free throws (1, 2 or 3), then how many went in.
+ * The count is asked first because it is known before the shots are taken.
+ */
 function FreeThrowPicker({ onPick }: { onPick: (attempted: number, made: number) => void }) {
   const { t } = useTranslation();
-  return (
-    <div className="flex flex-col gap-5">
-      <div className="grid grid-cols-2 gap-3">
-        <ResultButton made onClick={() => onPick(1, 1)}>
-          {t('live.ftScored')}
-        </ResultButton>
-        <ResultButton onClick={() => onPick(1, 0)}>{t('live.ftMissed')}</ResultButton>
+  const [attempted, setAttempted] = useState<1 | 2 | 3 | null>(null);
+
+  if (attempted === null) {
+    return (
+      <div className="flex flex-col gap-3">
+        <p className="text-muted text-sm font-semibold">{t('live.ftHowMany')}</p>
+        <div className="grid grid-cols-3 gap-3">
+          {([1, 2, 3] as const).map((count) => (
+            <button
+              key={count}
+              type="button"
+              onClick={() => setAttempted(count)}
+              className="border-border bg-surface-2 flex min-h-20 flex-col items-center justify-center gap-1 rounded-2xl border px-1 text-sm font-bold transition-transform active:scale-95"
+            >
+              <span className="tabular text-3xl leading-none">{count}</span>
+              {t('live.ftCount', { count })}
+            </button>
+          ))}
+        </div>
       </div>
-      <div>
-        <p className="text-muted mb-2 text-sm font-semibold">{t('live.ftSeries')}</p>
-        {[2, 3].map((attempted) => (
-          <div key={attempted} className="mb-2 grid grid-cols-4 gap-2">
-            {Array.from({ length: attempted + 1 }, (_, made) => (
+    );
+  }
+
+  // From "all made" to "all missed": green first, red last.
+  const outcomes = Array.from({ length: attempted + 1 }, (_, i) => attempted - i);
+
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-muted text-sm font-semibold">{t('live.ftCount', { count: attempted })}</p>
+      {attempted === 1 ? (
+        <div className="grid grid-cols-2 gap-3">
+          <ResultButton made onClick={() => onPick(1, 1)}>
+            {t('live.ftScored')}
+          </ResultButton>
+          <ResultButton onClick={() => onPick(1, 0)}>{t('live.ftMissed')}</ResultButton>
+        </div>
+      ) : (
+        <div className={cn('grid gap-3', attempted === 2 ? 'grid-cols-3' : 'grid-cols-2')}>
+          {outcomes.map((made) => {
+            const label = t('live.ftMadeOf', { made, attempted });
+            if (made === attempted)
+              return (
+                <ResultButton key={made} made onClick={() => onPick(attempted, made)}>
+                  {label}
+                </ResultButton>
+              );
+            if (made === 0)
+              return (
+                <ResultButton key={made} onClick={() => onPick(attempted, made)}>
+                  {label}
+                </ResultButton>
+              );
+            return (
               <button
                 key={made}
                 type="button"
                 onClick={() => onPick(attempted, made)}
-                className="tabular border-border bg-surface-2 min-h-12 rounded-xl border font-bold active:scale-95"
+                className="border-border bg-surface-2 flex min-h-20 flex-col items-center justify-center rounded-2xl border text-lg font-bold transition-transform active:scale-95"
               >
-                {t('live.ftSeriesItem', { made, attempted })}
+                {label}
               </button>
-            ))}
-          </div>
-        ))}
-      </div>
+            );
+          })}
+        </div>
+      )}
+      <button
+        type="button"
+        onClick={() => setAttempted(null)}
+        className="text-muted hover:text-text min-h-11 self-start text-sm font-medium underline-offset-4 hover:underline"
+      >
+        {t('live.ftChangeCount')}
+      </button>
     </div>
   );
 }
