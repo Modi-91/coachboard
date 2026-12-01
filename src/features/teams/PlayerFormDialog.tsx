@@ -75,7 +75,7 @@ function PlayerForm({ player, onClose, onSubmit }: Omit<PlayerFormDialogProps, '
     >
       <DialogBody>
         <div className="flex flex-col gap-4">
-          <div className="grid grid-cols-[1fr_7rem] gap-3">
+          <div className="grid grid-cols-[minmax(0,1fr)_8.5rem] gap-3">
             <TextField
               ref={firstField}
               label={t('roster.firstName')}
@@ -92,6 +92,7 @@ function PlayerForm({ player, onClose, onSubmit }: Omit<PlayerFormDialogProps, '
               onChange={(e) => setJersey(e.target.value.replace(/[^0-9]/g, '').slice(0, 2))}
               error={errors.usualJersey}
               inputMode="numeric"
+              hint={t('roster.jerseyHint')}
               className="[&_input]:tabular [&_input]:text-center [&_input]:text-lg [&_input]:font-bold"
             />
           </div>
@@ -102,7 +103,6 @@ function PlayerForm({ player, onClose, onSubmit }: Omit<PlayerFormDialogProps, '
             error={errors.lastName}
             autoComplete="off"
             maxLength={40}
-            hint={t('roster.jerseyHint')}
           />
           {!player ? (
             <Button variant="ghost" onClick={() => void save(true)} disabled={busy}>

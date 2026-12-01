@@ -57,7 +57,7 @@
     "firstName": "Prénom",
     "lastName": "Nom",
     "jersey": "Numéro habituel",
-    "jerseyHint": "0, 00 ou de 1 à 99",
+    "jerseyHint": "00 à 99",
     "emptyTitle": "Aucun joueur",
     "emptyBody": "Ajoutez les joueurs de votre effectif avec leur numéro de maillot habituel.",
     "duplicateWarning": "Le numéro {{jersey}} est utilisé par plusieurs joueurs. C'est possible dans l'effectif, mais chaque joueur doit avoir un numéro unique pendant un match.",

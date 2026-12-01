@@ -57,7 +57,7 @@
     "firstName": "First name",
     "lastName": "Last name",
     "jersey": "Usual number",
-    "jerseyHint": "0, 00 or 1 to 99",
+    "jerseyHint": "00 to 99",
     "emptyTitle": "No players yet",
     "emptyBody": "Add the players of your squad with their usual jersey number.",
     "duplicateWarning": "Number {{jersey}} is used by several players. That is fine in the roster, but each player needs a unique number in a game.",
