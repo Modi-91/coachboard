@@ -1,0 +1,240 @@
+import { Link, useParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { ArrowLeft, CheckCircle2, Flag, Lock, Play } from 'lucide-react';
+import { endMatchCommand, undoLastCommand } from '@/core/match/commands';
+import { matchRepository } from '@/db/matches';
+import { errorKey } from '@/i18n';
+import { formatDate } from '@/i18n/format';
+import { Badge, JerseyChip } from '@/ui/components/Badge';
+import { Button } from '@/ui/components/Button';
+import { Card, SectionTitle } from '@/ui/components/Card';
+import { ListSkeleton } from '@/ui/components/Skeleton';
+import { cn } from '@/ui/cn';
+import { useToast } from '@/ui/toast';
+import { periodLabel } from './labels';
+import { useMatch } from './useMatch';
+
+const pair = (made: number, attempted: number) => `${made}/${attempted}`;
+
+/** End-of-game summary: final score, score by period, player lines. The coach validates it. */
+export function MatchSummaryPage() {
+  const { matchId = '' } = useParams();
+  const data = useMatch(matchId);
+  const { t, i18n } = useTranslation();
+  const toast = useToast();
+  if (data === undefined) return <ListSkeleton rows={4} />;
+  if (data === null) return <p className="text-muted">{t('errors.MATCH_NOT_FOUND')}</p>;
+  const { match, state, run, readOnly } = data;
+
+  const outcome =
+    state.score.us > state.score.them ? 'won' : state.score.us < state.score.them ? 'lost' : 'tied';
+  const periods = Array.from({ length: state.period }, (_, i) => i + 1);
+  const players = [...state.players].sort(
+    (a, b) => b.points - a.points || Number(a.jersey) - Number(b.jersey),
+  );
+  const totals = state.players.reduce(
+    (acc, p) => ({
+      fg2m: acc.fg2m + p.shooting.fg2m,
+      fg2a: acc.fg2a + p.shooting.fg2a,
+      fg3m: acc.fg3m + p.shooting.fg3m,
+      fg3a: acc.fg3a + p.shooting.fg3a,
+      ftm: acc.ftm + p.shooting.ftm,
+      fta: acc.fta + p.shooting.fta,
+      fouls: acc.fouls + p.fouls.total,
+    }),
+    { fg2m: 0, fg2a: 0, fg3m: 0, fg3a: 0, ftm: 0, fta: 0, fouls: 0 },
+  );
+  const safe = async (fn: () => Promise<unknown>) => {
+    try {
+      await fn();
+    } catch (error) {
+      toast.show(t(errorKey(error)), { tone: 'error' });
+    }
+  };
+
+  return (
+    <div className="mx-auto flex max-w-3xl flex-col gap-4">
+      <Link
+        to="/matches"
+        className="text-muted hover:text-text inline-flex min-h-10 items-center gap-1 text-sm font-medium"
+      >
+        <ArrowLeft className="size-4" aria-hidden />
+        {t('matches.title')}
+      </Link>
+
+      <Card className="text-center">
+        <p className="text-muted text-sm">
+          {formatDate(match.date, i18n.language, { dateStyle: 'full' })}
+          {match.competition ? ` · ${match.competition}` : ''}
+        </p>
+        <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+          <div>
+            <p className="truncate font-semibold">{match.teamName}</p>
+            <p className="tabular text-6xl font-extrabold">{state.score.us}</p>
+          </div>
+          <Badge tone={outcome === 'won' ? 'made' : outcome === 'lost' ? 'missed' : 'neutral'}>
+            {t(`summary.${outcome}`)}
+          </Badge>
+          <div>
+            <p className="truncate font-semibold">{match.opponent}</p>
+            <p className="tabular text-6xl font-extrabold">{state.score.them}</p>
+          </div>
+        </div>
+        <p className="text-muted mt-2 text-sm">
+          {state.ended ? t('summary.final') : t('matches.status.live')} ·{' '}
+          {t(`matches.status.${match.status}`)}
+        </p>
+      </Card>
+
+      <Card>
+        <SectionTitle>{t('summary.byPeriod')}</SectionTitle>
+        <div className="overflow-x-auto">
+          <table className="tabular w-full text-center text-sm">
+            <thead>
+              <tr className="text-muted">
+                <th className="py-2 text-left font-medium">{t('summary.team')}</th>
+                {periods.map((p) => (
+                  <th key={p} className="px-2 py-2 font-medium">
+                    {periodLabel(t, p, match.format)}
+                  </th>
+                ))}
+                <th className="px-2 py-2 font-bold">{t('summary.pts')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(['us', 'them'] as const).map((side) => (
+                <tr key={side} className="border-border border-t">
+                  <th className="truncate py-2 text-left font-semibold">
+                    {side === 'us' ? match.teamName : match.opponent}
+                  </th>
+                  {periods.map((p) => (
+                    <td key={p} className="px-2 py-2">
+                      {state.scoreByPeriod[side][p - 1] ?? 0}
+                    </td>
+                  ))}
+                  <td className="px-2 py-2 font-bold">{state.score[side]}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
+      <Card>
+        <SectionTitle>{t('summary.boxScore')}</SectionTitle>
+        <div className="overflow-x-auto">
+          <table className="tabular w-full text-sm">
+            <thead>
+              <tr className="text-muted text-right">
+                <th className="py-2 text-left font-medium">{t('summary.player')}</th>
+                <th className="px-2 font-bold">{t('summary.pts')}</th>
+                <th className="px-2 font-medium">{t('summary.fg2')}</th>
+                <th className="px-2 font-medium">{t('summary.fg3')}</th>
+                <th className="px-2 font-medium">{t('summary.ft')}</th>
+                <th className="px-2 font-medium">{t('summary.pf')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {players.map((p) => (
+                <tr key={p.playerId} className="border-border border-t text-right">
+                  <th className="py-1.5 text-left font-medium">
+                    <span className="flex items-center gap-2">
+                      <JerseyChip number={p.jersey} className="size-8 text-sm" />
+                      <span className="truncate">{p.lastName}</span>
+                    </span>
+                  </th>
+                  <td className="px-2 font-bold">{p.points}</td>
+                  <td className="px-2">{pair(p.shooting.fg2m, p.shooting.fg2a)}</td>
+                  <td className="px-2">{pair(p.shooting.fg3m, p.shooting.fg3a)}</td>
+                  <td className="px-2">{pair(p.shooting.ftm, p.shooting.fta)}</td>
+                  <td
+                    className={cn(
+                      'px-2',
+                      p.status === 'warning' && 'text-warning font-bold',
+                      p.status === 'fouled_out' && 'text-missed font-bold',
+                    )}
+                  >
+                    {p.fouls.total}
+                    {p.status === 'fouled_out' ? ` ${t('live.fouledOut')}` : ''}
+                  </td>
+                </tr>
+              ))}
+              <tr className="border-border border-t-2 text-right font-bold">
+                <th className="py-2 text-left">{t('summary.team')}</th>
+                <td className="px-2">{players.reduce((n, p) => n + p.points, 0)}</td>
+                <td className="px-2">{pair(totals.fg2m, totals.fg2a)}</td>
+                <td className="px-2">{pair(totals.fg3m, totals.fg3a)}</td>
+                <td className="px-2">{pair(totals.ftm, totals.fta)}</td>
+                <td className="px-2">{totals.fouls}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        {state.coach.coachTechnicals + state.coach.benchTechnicals > 0 ? (
+          <p className="text-muted mt-3 text-sm">
+            {t('summary.coachTechs')}: {state.coach.coachTechnicals} · {t('summary.benchTechs')}:{' '}
+            {state.coach.benchTechnicals}
+            {state.coach.ejected ? ` · ${t('live.coachEjected')}` : ''}
+          </p>
+        ) : null}
+      </Card>
+
+      {match.status === 'validated' ? (
+        <p className="text-muted flex items-center justify-center gap-2">
+          <Lock className="size-4" aria-hidden />
+          {t('summary.validated')}
+        </p>
+      ) : readOnly ? null : !state.ended ? (
+        <Card className="flex flex-col gap-3">
+          <p className="text-muted text-sm">{t('summary.endHint')}</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Link to={`/matches/${match.id}/live`} className="flex">
+              <Button
+                variant="secondary"
+                size="lg"
+                block
+                tabIndex={-1}
+                icon={<Play className="size-5" aria-hidden />}
+              >
+                {t('summary.backToLive')}
+              </Button>
+            </Link>
+            <Button
+              size="lg"
+              icon={<Flag className="size-5" aria-hidden />}
+              onClick={() => safe(() => run(endMatchCommand))}
+            >
+              {t('summary.endNow')}
+            </Button>
+          </div>
+        </Card>
+      ) : (
+        <Card className="flex flex-col gap-3">
+          <p className="text-muted text-sm">{t('summary.validateHint')}</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Button
+              variant="secondary"
+              size="lg"
+              icon={<Play className="size-5" aria-hidden />}
+              onClick={() => safe(() => run(undoLastCommand))}
+            >
+              {t('summary.resume')}
+            </Button>
+            <Button
+              size="lg"
+              icon={<CheckCircle2 className="size-5" aria-hidden />}
+              onClick={() =>
+                safe(async () => {
+                  await matchRepository.validateMatch(match.id);
+                  toast.show(t('summary.validated'));
+                })
+              }
+            >
+              {t('summary.validate')}
+            </Button>
+          </div>
+        </Card>
+      )}
+    </div>
+  );
+}

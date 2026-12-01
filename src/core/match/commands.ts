@@ -1,0 +1,181 @@
+import { DomainError } from '../errors';
+import { clampToHalfCourt, shotValueAt, type CourtPoint } from '../court/geometry';
+import type { FoulKind, Match, MatchEvent, NewMatchEvent } from '../schemas/match';
+import type { MatchState, PlayerLine } from './replay';
+
+/**
+ * Commands turn a coach's action into a new event, after checking it against the
+ * current state. They never mutate anything: the caller appends the returned event.
+ */
+
+type Ctx = { match: Pick<Match, 'players' | 'format'>; state: MatchState };
+
+function assertLive({ state }: Ctx): void {
+  if (state.ended) throw new DomainError('MATCH_ENDED');
+}
+
+function activePlayer({ state }: Ctx, playerId: string): PlayerLine {
+  const line = state.players.find((player) => player.playerId === playerId);
+  if (!line) throw new DomainError('PLAYER_NOT_IN_MATCH', { playerId });
+  if (line.status === 'fouled_out') throw new DomainError('PLAYER_FOULED_OUT', { playerId });
+  return line;
+}
+
+export function shotCommand(
+  ctx: Ctx,
+  input: { playerId: string; point: CourtPoint; made: boolean; value?: 2 | 3 },
+): NewMatchEvent {
+  assertLive(ctx);
+  activePlayer(ctx, input.playerId);
+  const { x, y } = clampToHalfCourt(input.point);
+  const deduced = shotValueAt({ x, y });
+  const value = input.value ?? deduced;
+  return {
+    type: 'shot',
+    period: ctx.state.period,
+    payload: {
+      playerId: input.playerId,
+      x,
+      y,
+      made: input.made,
+      value,
+      valueOverridden: value !== deduced,
+    },
+  };
+}
+
+export function freeThrowCommand(
+  ctx: Ctx,
+  input: { playerId: string; attempted: number; made: number },
+): NewMatchEvent {
+  assertLive(ctx);
+  activePlayer(ctx, input.playerId);
+  const attempted = Math.max(1, Math.min(3, Math.trunc(input.attempted)));
+  const made = Math.max(0, Math.min(attempted, Math.trunc(input.made)));
+  return {
+    type: 'free_throw',
+    period: ctx.state.period,
+    payload: { playerId: input.playerId, attempted, made },
+  };
+}
+
+export function foulCommand(ctx: Ctx, input: { playerId: string; kind: FoulKind }): NewMatchEvent {
+  assertLive(ctx);
+  activePlayer(ctx, input.playerId);
+  return { type: 'foul', period: ctx.state.period, payload: input };
+}
+
+export function benchTechnicalCommand(ctx: Ctx, target: 'coach' | 'bench'): NewMatchEvent {
+  assertLive(ctx);
+  return { type: 'bench_technical', period: ctx.state.period, payload: { target } };
+}
+
+export function opponentScoreCommand(ctx: Ctx, points: 1 | 2 | 3): NewMatchEvent {
+  assertLive(ctx);
+  return { type: 'opponent_score', period: ctx.state.period, payload: { points } };
+}
+
+export function opponentFoulCommand(ctx: Ctx): NewMatchEvent {
+  assertLive(ctx);
+  return { type: 'opponent_foul', period: ctx.state.period, payload: {} };
+}
+
+/** "−1" on a score. Refused when the score is already 0. */
+export function minusOnePointCommand(ctx: Ctx, team: 'us' | 'them'): NewMatchEvent {
+  assertLive(ctx);
+  if (ctx.state.score[team] <= 0) throw new DomainError('NOTHING_TO_CORRECT');
+  return { type: 'score_adjustment', period: ctx.state.period, payload: { team, delta: -1 } };
+}
+
+/** "−1" on the opponent's team fouls of the current period. */
+export function minusOneOpponentFoulCommand(ctx: Ctx): NewMatchEvent {
+  assertLive(ctx);
+  if (ctx.state.teamFouls.them <= 0) throw new DomainError('NOTHING_TO_CORRECT');
+  return { type: 'foul_adjustment', period: ctx.state.period, payload: { team: 'them' } };
+}
+
+/** Players who can be picked for a "−1 foul": only those with at least one foul. */
+export function playersWithFouls(state: MatchState): PlayerLine[] {
+  return state.players.filter((player) => player.foulIds.length > 0);
+}
+
+/** "−1" on one of our players: removes their most recent foul. */
+export function minusOnePlayerFoulCommand(ctx: Ctx, playerId: string): NewMatchEvent {
+  assertLive(ctx);
+  const line = ctx.state.players.find((player) => player.playerId === playerId);
+  if (!line) throw new DomainError('PLAYER_NOT_IN_MATCH', { playerId });
+  const targetId = line.foulIds.at(-1);
+  if (!targetId) throw new DomainError('NOTHING_TO_CORRECT');
+  return {
+    type: 'foul_adjustment',
+    period: ctx.state.period,
+    payload: { team: 'us', playerId, targetId },
+  };
+}
+
+export function advancePeriodCommand(ctx: Ctx): NewMatchEvent {
+  assertLive(ctx);
+  if (!ctx.state.nextPeriod) throw new DomainError('CANNOT_ADVANCE_PERIOD');
+  return {
+    type: 'period_advance',
+    period: ctx.state.period,
+    payload: { to: ctx.state.period + 1 },
+  };
+}
+
+export function endMatchCommand(ctx: Ctx): NewMatchEvent {
+  assertLive(ctx);
+  return { type: 'match_end', period: ctx.state.period, payload: {} };
+}
+
+/** "Undo last action": cancels the most recent effective event. */
+export function undoLastCommand(ctx: Ctx): NewMatchEvent {
+  const targetId = ctx.state.lastUndoableId;
+  if (!targetId) throw new DomainError('NOTHING_TO_UNDO');
+  return { type: 'void', period: ctx.state.period, payload: { targetId } };
+}
+
+/**
+ * Cancels any event from the history, or restores a cancelled one by cancelling the
+ * void that hid it. Nothing is ever deleted.
+ */
+export function toggleVoidCommand(ctx: Ctx, targetId: string): NewMatchEvent {
+  const item = ctx.state.history.find((entry) => entry.event.id === targetId);
+  if (!item) throw new DomainError('EVENT_NOT_FOUND', { targetId });
+  if (!item.voided) return { type: 'void', period: ctx.state.period, payload: { targetId } };
+  // Restore: cancel the effective correction that hides it.
+  const hider = ctx.state.history.find(
+    (entry) =>
+      !entry.voided &&
+      ((entry.event.type === 'void' && entry.event.payload.targetId === targetId) ||
+        (entry.event.type === 'foul_adjustment' &&
+          entry.event.payload.team === 'us' &&
+          entry.event.payload.targetId === targetId)),
+  );
+  if (!hider) throw new DomainError('NOTHING_TO_CORRECT');
+  return { type: 'void', period: ctx.state.period, payload: { targetId: hider.event.id } };
+}
+
+type AmendPatch = Extract<MatchEvent, { type: 'amend' }>['payload']['patch'];
+
+/** Corrects a shot, free throw or foul from the history. */
+export function amendCommand(ctx: Ctx, targetId: string, patch: AmendPatch): NewMatchEvent {
+  const item = ctx.state.history.find((entry) => entry.event.id === targetId);
+  if (!item || !['shot', 'free_throw', 'foul'].includes(item.event.type)) {
+    throw new DomainError('EVENT_NOT_FOUND', { targetId });
+  }
+  if (patch.playerId && !ctx.state.players.some((player) => player.playerId === patch.playerId)) {
+    throw new DomainError('PLAYER_NOT_IN_MATCH', { playerId: patch.playerId });
+  }
+  const next = { ...patch };
+  if (
+    item.event.type === 'shot' &&
+    (next.x !== undefined || next.y !== undefined) &&
+    next.value === undefined
+  ) {
+    const current = item.payload as { x: number; y: number; valueOverridden: boolean };
+    if (!current.valueOverridden)
+      next.value = shotValueAt({ x: next.x ?? current.x, y: next.y ?? current.y });
+  }
+  return { type: 'amend', period: ctx.state.period, payload: { targetId, patch: next } };
+}

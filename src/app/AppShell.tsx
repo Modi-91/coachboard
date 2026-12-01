@@ -1,6 +1,6 @@
 import { NavLink, Outlet } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Settings, Users } from 'lucide-react';
+import { Settings, Trophy, Users } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cn } from '@/ui/cn';
 import { InstallBanner } from '@/pwa/InstallBanner';
@@ -20,6 +20,7 @@ export function AppShell() {
   const { t } = useTranslation();
   const items: NavItem[] = [
     { to: '/', label: t('nav.teams'), icon: <Users className="size-6" aria-hidden /> },
+    { to: '/matches', label: t('nav.matches'), icon: <Trophy className="size-6" aria-hidden /> },
     {
       to: '/settings',
       label: t('nav.settings'),

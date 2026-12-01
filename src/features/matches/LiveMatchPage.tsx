@@ -1,0 +1,779 @@
+import { useState, type ReactNode } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import {
+  ArrowLeft,
+  Check,
+  ChevronRight,
+  Flag,
+  Gavel,
+  History,
+  Lock,
+  Minus,
+  Undo2,
+  Whistle,
+  X,
+} from 'lucide-react';
+import { shotValueAt, type CourtPoint } from '@/core/court/geometry';
+import {
+  advancePeriodCommand,
+  benchTechnicalCommand,
+  endMatchCommand,
+  foulCommand,
+  freeThrowCommand,
+  minusOneOpponentFoulCommand,
+  minusOnePlayerFoulCommand,
+  minusOnePointCommand,
+  opponentFoulCommand,
+  opponentScoreCommand,
+  playersWithFouls,
+  shotCommand,
+  undoLastCommand,
+} from '@/core/match/commands';
+import type { MatchState } from '@/core/match/replay';
+import {
+  FOUL_KINDS,
+  type FoulKind,
+  type Match,
+  type MatchEvent,
+  type NewMatchEvent,
+} from '@/core/schemas/match';
+import { useSettings } from '@/app/settings-context';
+import { errorKey } from '@/i18n';
+import { Button } from '@/ui/components/Button';
+import { Dialog, DialogBody } from '@/ui/components/Dialog';
+import { ListSkeleton } from '@/ui/components/Skeleton';
+import { HalfCourt } from '@/ui/court/HalfCourt';
+import { useElementWidth } from '@/ui/court/useElementWidth';
+import { cn } from '@/ui/cn';
+import { tapFeedback } from '@/ui/haptics';
+import { useToast } from '@/ui/toast';
+import { HistorySheet } from './HistorySheet';
+import { jerseyOf, periodLabel } from './labels';
+import { PlayerGrid } from './PlayerGrid';
+import { Scoreboard } from './Scoreboard';
+import { useMatch } from './useMatch';
+
+type Flow =
+  | { kind: 'shot'; point: CourtPoint; playerId?: string; value: 2 | 3 }
+  | { kind: 'ft'; playerId?: string }
+  | { kind: 'foul'; playerId?: string }
+  | { kind: 'bench' }
+  | { kind: 'minus'; what?: 'point' | 'foul'; team?: 'us' | 'them' }
+  | { kind: 'history' }
+  | null;
+
+export function LiveMatchPage() {
+  const { matchId = '' } = useParams();
+  const data = useMatch(matchId);
+  const { t } = useTranslation();
+  if (data === undefined) return <ListSkeleton rows={4} />;
+  if (data === null) {
+    return (
+      <p className="text-muted">
+        {t('errors.MATCH_NOT_FOUND')}{' '}
+        <Link to="/matches" className="text-accent font-semibold">
+          {t('matches.title')}
+        </Link>
+      </p>
+    );
+  }
+  return <LiveEntry {...data} />;
+}
+
+function LiveEntry({ match, state, readOnly, run }: NonNullable<ReturnType<typeof useMatch>>) {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const navigate = useNavigate();
+  const { settings } = useSettings();
+  const [flow, setFlow] = useState<Flow>(null);
+  const [courtRef, courtWidth] = useElementWidth<HTMLDivElement>();
+  const locked = readOnly || state.ended;
+  const ctx = { match, state };
+
+  /** Runs a command, closes the flow and confirms with a toast offering "Undo". */
+  const act = async (
+    build: (c: typeof ctx) => NewMatchEvent,
+    message?: (event: MatchEvent, after: MatchState) => string,
+  ) => {
+    try {
+      const event = await run(build);
+      setFlow(null);
+      tapFeedback(15);
+      if (message) {
+        toast.show(message(event, state), {
+          tone: 'success',
+          durationMs: 4000,
+          action: {
+            label: t('live.undoToast'),
+            onClick: () =>
+              void run((c) => ({
+                type: 'void',
+                period: c.state.period,
+                payload: { targetId: event.id },
+              })),
+          },
+        });
+      }
+    } catch (error) {
+      toast.show(t(errorKey(error)), { tone: 'error' });
+    }
+  };
+
+  const jersey = (playerId: string) => jerseyOf(match, playerId);
+  const line = (playerId: string) => state.players.find((p) => p.playerId === playerId);
+
+  const foulMessage = (playerId: string, kind: FoulKind) => {
+    const before = line(playerId);
+    const total = (before?.fouls.total ?? 0) + 1;
+    if (kind === 'disqualifying' || total >= match.rules.personalFoulLimit) {
+      return t('live.recorded.fouledOut', {
+        jersey: jersey(playerId),
+        reason:
+          kind === 'disqualifying'
+            ? t('fouls.reasons.disqualifying')
+            : t('fouls.reasons.personal_limit', { count: total }),
+      });
+    }
+    if (total >= match.rules.warnAt)
+      return t('live.recorded.warning', { jersey: jersey(playerId), count: total });
+    return t('live.recorded.foul', { jersey: jersey(playerId), kind: t(`fouls.${kind}`) });
+  };
+
+  const nextPeriodLabel =
+    state.nextPeriod === 'overtime'
+      ? t('live.overtime', { minutes: match.rules.overtimeMinutes })
+      : t('live.nextPeriod');
+
+  return (
+    <div className="mx-auto flex max-w-xl flex-col gap-3">
+      <div className="flex items-center justify-between gap-2">
+        <Link
+          to="/matches"
+          className="text-muted hover:text-text inline-flex min-h-11 items-center gap-1 text-sm font-medium"
+        >
+          <ArrowLeft className="size-4" aria-hidden />
+          {t('matches.title')}
+        </Link>
+        <div className="flex gap-1">
+          <ToolbarButton
+            onClick={() => setFlow({ kind: 'history' })}
+            icon={<History className="size-5" aria-hidden />}
+          >
+            {t('live.history')}
+          </ToolbarButton>
+          <ToolbarButton
+            onClick={() => navigate(`/matches/${match.id}`)}
+            icon={<Flag className="size-5" aria-hidden />}
+          >
+            {state.ended ? t('summary.title') : t('live.endGame')}
+          </ToolbarButton>
+        </div>
+      </div>
+
+      <div className="bg-bg/90 sticky top-0 z-20 -mx-1 px-1 pt-1 pb-1 backdrop-blur">
+        <Scoreboard match={match} state={state} />
+      </div>
+
+      {readOnly ? (
+        <p className="border-border bg-surface-2 flex items-center gap-2 rounded-xl border p-3 text-sm">
+          <Lock className="text-muted size-4" aria-hidden />
+          {match.status === 'validated' ? t('summary.validated') : t('live.readOnly')}
+        </p>
+      ) : null}
+
+      <div ref={courtRef} className="rounded-card overflow-hidden">
+        <HalfCourt
+          width={courtWidth}
+          themeKey={settings.theme}
+          ariaLabel={t('live.courtLabel')}
+          pending={flow?.kind === 'shot' ? flow.point : null}
+          markers={state.history
+            .filter((item) => item.event.type === 'shot' && !item.voided)
+            .map((item) => {
+              const p = item.payload as { x: number; y: number; made: boolean };
+              return {
+                id: item.event.id,
+                x: p.x,
+                y: p.y,
+                made: p.made,
+                highlighted: item.event.period === state.period,
+              };
+            })}
+          onTap={
+            locked
+              ? undefined
+              : (point) => setFlow({ kind: 'shot', point, value: shotValueAt(point) })
+          }
+        />
+      </div>
+      {!locked ? (
+        <p className="text-muted -mt-1 text-center text-sm">{t('live.tapCourt')}</p>
+      ) : null}
+
+      <div
+        className={cn('grid grid-cols-3 gap-2', locked && 'pointer-events-none opacity-40')}
+        aria-disabled={locked}
+      >
+        <ActionButton tone="accent" onClick={() => setFlow({ kind: 'ft' })}>
+          {t('live.freeThrow')}
+        </ActionButton>
+        <ActionButton
+          tone="warning"
+          icon={<Whistle className="size-5" aria-hidden />}
+          onClick={() => setFlow({ kind: 'foul' })}
+        >
+          {t('live.foul')}
+        </ActionButton>
+        <ActionButton
+          icon={<Gavel className="size-5" aria-hidden />}
+          onClick={() => setFlow({ kind: 'bench' })}
+        >
+          {t('live.benchTechnical')}
+        </ActionButton>
+        {([1, 2, 3] as const).map((points) => (
+          <ActionButton
+            key={points}
+            label={t('live.opponentScore', { points })}
+            onClick={() =>
+              act(
+                (c) => opponentScoreCommand(c, points),
+                () => t('live.recorded.opponentScore', { points }),
+              )
+            }
+          >
+            <span className="text-muted text-xs font-medium">{t('live.them')}</span>
+            <span className="tabular text-xl font-extrabold">+{points}</span>
+          </ActionButton>
+        ))}
+        <ActionButton
+          onClick={() => act(opponentFoulCommand, () => t('live.recorded.opponentFoul'))}
+        >
+          {t('live.opponentFoul')}
+        </ActionButton>
+        <ActionButton
+          icon={<Minus className="size-5" aria-hidden />}
+          onClick={() => setFlow({ kind: 'minus' })}
+        >
+          {t('live.minusOne')}
+        </ActionButton>
+        <ActionButton
+          icon={<Undo2 className="size-5" aria-hidden />}
+          disabled={!state.lastUndoableId}
+          onClick={() => act(undoLastCommand, () => t('live.recorded.undone'))}
+        >
+          {t('live.undo')}
+        </ActionButton>
+      </div>
+
+      {!locked && state.nextPeriod ? (
+        <Button
+          variant="secondary"
+          size="lg"
+          block
+          icon={<ChevronRight className="size-5" aria-hidden />}
+          onClick={() =>
+            act(advancePeriodCommand, () =>
+              t('live.recorded.period', {
+                period: periodLabel(t, state.period + 1, match.format, true),
+              }),
+            )
+          }
+        >
+          {nextPeriodLabel}
+        </Button>
+      ) : null}
+      {!locked && state.period >= state.regulation && !state.nextPeriod ? (
+        <Button
+          size="lg"
+          block
+          icon={<Flag className="size-5" aria-hidden />}
+          onClick={() => act(endMatchCommand).then(() => navigate(`/matches/${match.id}`))}
+        >
+          {t('live.endGame')}
+        </Button>
+      ) : null}
+
+      {state.coach.coachTechnicals + state.coach.benchTechnicals > 0 ? (
+        <p
+          className={cn(
+            'text-center text-sm',
+            state.coach.ejected ? 'text-missed font-bold' : 'text-muted',
+          )}
+        >
+          {state.coach.ejected ? `${t('live.coachEjected')} · ` : ''}
+          {t('live.coachTechs', {
+            coach: state.coach.coachTechnicals,
+            bench: state.coach.benchTechnicals,
+          })}
+        </p>
+      ) : null}
+
+      {/* --- Flows ---------------------------------------------------------------- */}
+
+      <Dialog
+        open={flow?.kind === 'shot'}
+        onClose={() => setFlow(null)}
+        title={
+          flow?.kind === 'shot'
+            ? flow.playerId
+              ? `#${jersey(flow.playerId)} · ${t('live.shotTitle', { value: flow.value })}`
+              : t('live.choosePlayer')
+            : ''
+        }
+      >
+        {flow?.kind === 'shot' ? (
+          <DialogBody>
+            {!flow.playerId ? (
+              <PlayerGrid
+                players={state.players}
+                onPick={(playerId) => setFlow({ ...flow, playerId })}
+              />
+            ) : (
+              <div className="flex flex-col gap-4">
+                <div
+                  className="border-border bg-surface-2 grid grid-cols-2 gap-1 rounded-xl border p-1"
+                  role="radiogroup"
+                  aria-label={t('live.valueToggle')}
+                >
+                  {([2, 3] as const).map((value) => (
+                    <button
+                      key={value}
+                      type="button"
+                      role="radio"
+                      aria-checked={flow.value === value}
+                      onClick={() => setFlow({ ...flow, value })}
+                      className={cn(
+                        'min-h-12 rounded-lg font-bold',
+                        flow.value === value ? 'bg-accent text-on-accent' : 'text-muted',
+                      )}
+                    >
+                      {value === 2 ? t('live.twoPoints') : t('live.threePoints')}
+                    </button>
+                  ))}
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <ResultButton
+                    made
+                    onClick={() =>
+                      act(
+                        (c) =>
+                          shotCommand(c, {
+                            playerId: flow.playerId!,
+                            point: flow.point,
+                            made: true,
+                            value: flow.value,
+                          }),
+                        () =>
+                          t('live.recorded.shotMade', {
+                            jersey: jersey(flow.playerId!),
+                            value: flow.value,
+                          }),
+                      )
+                    }
+                  >
+                    {t('live.made')}
+                  </ResultButton>
+                  <ResultButton
+                    onClick={() =>
+                      act(
+                        (c) =>
+                          shotCommand(c, {
+                            playerId: flow.playerId!,
+                            point: flow.point,
+                            made: false,
+                            value: flow.value,
+                          }),
+                        () =>
+                          t('live.recorded.shotMissed', {
+                            jersey: jersey(flow.playerId!),
+                            value: flow.value,
+                          }),
+                      )
+                    }
+                  >
+                    {t('live.missed')}
+                  </ResultButton>
+                </div>
+              </div>
+            )}
+          </DialogBody>
+        ) : null}
+      </Dialog>
+
+      <Dialog
+        open={flow?.kind === 'ft'}
+        onClose={() => setFlow(null)}
+        title={
+          flow?.kind === 'ft' && flow.playerId
+            ? `#${jersey(flow.playerId)} · ${t('live.ftTitle')}`
+            : t('live.choosePlayer')
+        }
+      >
+        {flow?.kind === 'ft' ? (
+          <DialogBody>
+            {!flow.playerId ? (
+              <PlayerGrid
+                players={state.players}
+                onPick={(playerId) => setFlow({ ...flow, playerId })}
+              />
+            ) : (
+              <FreeThrowPicker
+                onPick={(attempted, made) =>
+                  act(
+                    (c) => freeThrowCommand(c, { playerId: flow.playerId!, attempted, made }),
+                    () =>
+                      t('live.recorded.ft', { jersey: jersey(flow.playerId!), made, attempted }),
+                  )
+                }
+              />
+            )}
+          </DialogBody>
+        ) : null}
+      </Dialog>
+
+      <Dialog
+        open={flow?.kind === 'foul'}
+        onClose={() => setFlow(null)}
+        title={
+          flow?.kind === 'foul' && flow.playerId
+            ? `#${jersey(flow.playerId)} · ${t('live.foulTitle')}`
+            : t('live.choosePlayer')
+        }
+      >
+        {flow?.kind === 'foul' ? (
+          <DialogBody>
+            {!flow.playerId ? (
+              <PlayerGrid
+                players={state.players}
+                onPick={(playerId) => setFlow({ ...flow, playerId })}
+              />
+            ) : (
+              <div className="grid grid-cols-2 gap-3">
+                {FOUL_KINDS.map((kind) => (
+                  <Button
+                    key={kind}
+                    size="xl"
+                    variant={kind === 'personal' ? 'primary' : 'secondary'}
+                    className={cn(kind === 'personal' && 'col-span-2')}
+                    onClick={() =>
+                      act(
+                        (c) => foulCommand(c, { playerId: flow.playerId!, kind }),
+                        () => foulMessage(flow.playerId!, kind),
+                      )
+                    }
+                  >
+                    {t(`fouls.${kind}`)}
+                  </Button>
+                ))}
+              </div>
+            )}
+          </DialogBody>
+        ) : null}
+      </Dialog>
+
+      <Dialog
+        open={flow?.kind === 'bench'}
+        onClose={() => setFlow(null)}
+        title={t('live.benchTitle')}
+      >
+        <DialogBody>
+          <p className="text-muted mb-4 text-sm">{t('live.benchHint')}</p>
+          <div className="grid grid-cols-2 gap-3">
+            {(['coach', 'bench'] as const).map((target) => (
+              <Button
+                key={target}
+                size="xl"
+                variant="secondary"
+                onClick={() =>
+                  act(
+                    (c) => benchTechnicalCommand(c, target),
+                    () => t('live.recorded.bench', { target: t(`live.${target}`) }),
+                  )
+                }
+              >
+                {t(`live.${target}`)}
+              </Button>
+            ))}
+          </div>
+        </DialogBody>
+      </Dialog>
+
+      <MinusOneDialog flow={flow} setFlow={setFlow} match={match} state={state} act={act} />
+
+      <HistorySheet
+        open={flow?.kind === 'history'}
+        onClose={() => setFlow(null)}
+        match={match}
+        state={state}
+        run={run}
+        readOnly={readOnly}
+      />
+    </div>
+  );
+}
+
+function MinusOneDialog({
+  flow,
+  setFlow,
+  match,
+  state,
+  act,
+}: {
+  flow: Flow;
+  setFlow: (flow: Flow) => void;
+  match: Match;
+  state: MatchState;
+  act: (
+    build: (c: { match: Match; state: MatchState }) => NewMatchEvent,
+    message?: () => string,
+  ) => Promise<void>;
+}) {
+  const { t } = useTranslation();
+  const open = flow?.kind === 'minus';
+  const minus = open ? flow : null;
+  const done = () => t('live.recorded.minus');
+  const title = !minus?.what
+    ? t('live.minusWhat')
+    : !minus.team
+      ? t('live.minusTeam')
+      : minus.what === 'foul'
+        ? t('live.minusPlayer')
+        : t('live.minusTitle');
+
+  return (
+    <Dialog open={open} onClose={() => setFlow(null)} title={title}>
+      {minus ? (
+        <DialogBody>
+          {!minus.what ? (
+            <div className="grid grid-cols-2 gap-3">
+              <Button
+                size="xl"
+                variant="secondary"
+                onClick={() => setFlow({ ...minus, what: 'point' })}
+              >
+                {t('live.minusPoint')}
+              </Button>
+              <Button
+                size="xl"
+                variant="secondary"
+                onClick={() => setFlow({ ...minus, what: 'foul' })}
+              >
+                {t('live.minusFoul')}
+              </Button>
+            </div>
+          ) : !minus.team ? (
+            <div className="flex flex-col gap-3">
+              <div className="grid grid-cols-2 gap-3">
+                <Button
+                  size="xl"
+                  variant="secondary"
+                  onClick={() =>
+                    minus.what === 'point'
+                      ? act((c) => minusOnePointCommand(c, 'us'), done)
+                      : setFlow({ ...minus, team: 'us' })
+                  }
+                >
+                  {match.teamName}
+                </Button>
+                <Button
+                  size="xl"
+                  variant="secondary"
+                  onClick={() =>
+                    act(
+                      (c) =>
+                        minus.what === 'point'
+                          ? minusOnePointCommand(c, 'them')
+                          : minusOneOpponentFoulCommand(c),
+                      done,
+                    )
+                  }
+                >
+                  {match.opponent}
+                </Button>
+              </div>
+              {minus.what === 'point' ? (
+                <p className="text-muted text-sm">{t('live.minusUsHint')}</p>
+              ) : null}
+            </div>
+          ) : playersWithFouls(state).length === 0 ? (
+            <p className="text-muted">{t('live.minusNoFouls')}</p>
+          ) : (
+            <PlayerGrid
+              players={playersWithFouls(state)}
+              allowFouledOut
+              onPick={(playerId) => act((c) => minusOnePlayerFoulCommand(c, playerId), done)}
+            />
+          )}
+        </DialogBody>
+      ) : null}
+    </Dialog>
+  );
+}
+
+/**
+ * Two taps: how many free throws (1, 2 or 3), then how many went in.
+ * The count is asked first because it is known before the shots are taken.
+ */
+function FreeThrowPicker({ onPick }: { onPick: (attempted: number, made: number) => void }) {
+  const { t } = useTranslation();
+  const [attempted, setAttempted] = useState<1 | 2 | 3 | null>(null);
+
+  if (attempted === null) {
+    return (
+      <div className="flex flex-col gap-3">
+        <p className="text-muted text-sm font-semibold">{t('live.ftHowMany')}</p>
+        <div className="grid grid-cols-3 gap-3">
+          {([1, 2, 3] as const).map((count) => (
+            <button
+              key={count}
+              type="button"
+              onClick={() => setAttempted(count)}
+              className="border-border bg-surface-2 flex min-h-20 flex-col items-center justify-center gap-1 rounded-2xl border px-1 text-sm font-bold transition-transform active:scale-95"
+            >
+              <span className="tabular text-3xl leading-none">{count}</span>
+              {t('live.ftCount', { count })}
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  // From "all made" to "all missed": green first, red last.
+  const outcomes = Array.from({ length: attempted + 1 }, (_, i) => attempted - i);
+
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-muted text-sm font-semibold">{t('live.ftCount', { count: attempted })}</p>
+      {attempted === 1 ? (
+        <div className="grid grid-cols-2 gap-3">
+          <ResultButton made onClick={() => onPick(1, 1)}>
+            {t('live.ftScored')}
+          </ResultButton>
+          <ResultButton onClick={() => onPick(1, 0)}>{t('live.ftMissed')}</ResultButton>
+        </div>
+      ) : (
+        <div className={cn('grid gap-3', attempted === 2 ? 'grid-cols-3' : 'grid-cols-2')}>
+          {outcomes.map((made) => {
+            const label = t('live.ftMadeOf', { made, attempted });
+            if (made === attempted)
+              return (
+                <ResultButton key={made} made onClick={() => onPick(attempted, made)}>
+                  {label}
+                </ResultButton>
+              );
+            if (made === 0)
+              return (
+                <ResultButton key={made} onClick={() => onPick(attempted, made)}>
+                  {label}
+                </ResultButton>
+              );
+            return (
+              <button
+                key={made}
+                type="button"
+                onClick={() => onPick(attempted, made)}
+                className="border-border bg-surface-2 flex min-h-20 flex-col items-center justify-center rounded-2xl border text-lg font-bold transition-transform active:scale-95"
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      <button
+        type="button"
+        onClick={() => setAttempted(null)}
+        className="text-muted hover:text-text min-h-11 self-start text-sm font-medium underline-offset-4 hover:underline"
+      >
+        {t('live.ftChangeCount')}
+      </button>
+    </div>
+  );
+}
+
+function ResultButton({
+  made = false,
+  onClick,
+  children,
+}: {
+  made?: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        'text-on-status flex min-h-20 flex-col items-center justify-center gap-1 rounded-2xl text-lg font-bold transition-transform active:scale-95',
+        made ? 'bg-made' : 'bg-missed',
+      )}
+    >
+      {made ? <Check className="size-7" aria-hidden /> : <X className="size-7" aria-hidden />}
+      {children}
+    </button>
+  );
+}
+
+function ActionButton({
+  children,
+  onClick,
+  icon,
+  tone,
+  disabled,
+  label,
+}: {
+  children: ReactNode;
+  onClick: () => void;
+  icon?: ReactNode;
+  tone?: 'accent' | 'warning';
+  disabled?: boolean;
+  label?: string;
+}) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      aria-label={label}
+      onClick={() => {
+        tapFeedback();
+        onClick();
+      }}
+      className={cn(
+        'flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-2xl border px-2 text-sm leading-tight font-semibold transition-transform active:scale-95 disabled:opacity-40',
+        tone === 'accent'
+          ? 'border-accent/50 bg-accent/12 text-text'
+          : tone === 'warning'
+            ? 'border-warning/50 bg-warning/10 text-text'
+            : 'border-border bg-surface text-text',
+      )}
+    >
+      {icon}
+      {children}
+    </button>
+  );
+}
+
+function ToolbarButton({
+  children,
+  onClick,
+  icon,
+}: {
+  children: string;
+  onClick: () => void;
+  icon: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={children}
+      onClick={onClick}
+      className="text-muted hover:bg-surface-2 hover:text-text inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold"
+    >
+      {icon}
+      <span className="hidden min-[400px]:inline">{children}</span>
+    </button>
+  );
+}

@@ -2,7 +2,15 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, ArrowLeft, Pencil, Trash2, UserPlus, UserRound } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  CalendarPlus,
+  Pencil,
+  Trash2,
+  UserPlus,
+  UserRound,
+} from 'lucide-react';
 import { displayName, duplicateJerseys, sortRoster } from '@/core/roster';
 import type { Player } from '@/core/schemas/team';
 import { teamRepository } from '@/db/teams';
@@ -71,6 +79,13 @@ export function TeamDetailPage() {
           .join(' · ')}
         actions={
           <>
+            {players.length > 0 ? (
+              <Link to={`/matches/new?team=${team.id}`}>
+                <Button tabIndex={-1} icon={<CalendarPlus className="size-5" aria-hidden />}>
+                  {t('matches.new')}
+                </Button>
+              </Link>
+            ) : null}
             <IconButton label={t('teams.edit')} onClick={() => setEditingTeam(true)}>
               <Pencil className="size-5" aria-hidden />
             </IconButton>
