@@ -1,0 +1,398 @@
+import { describe, expect, it } from 'vitest';
+import { DomainError } from '../errors';
+import { mergeEvents, sortEvents } from '../events/order';
+import { matchEventSchema } from '../schemas/match';
+import {
+  advancePeriodCommand,
+  amendCommand,
+  benchTechnicalCommand,
+  endMatchCommand,
+  foulCommand,
+  freeThrowCommand,
+  minusOneOpponentFoulCommand,
+  minusOnePlayerFoulCommand,
+  minusOnePointCommand,
+  opponentFoulCommand,
+  opponentScoreCommand,
+  playersWithFouls,
+  shotCommand,
+  toggleVoidCommand,
+  undoLastCommand,
+} from './commands';
+import { periodInfo, teamFoulPeriod } from './periods';
+import { createTestMatch } from './testing';
+
+const corner3 = { x: 7, y: 0.8 };
+const layup = { x: 0, y: 2 };
+
+function expectCode(fn: () => unknown, code: string) {
+  try {
+    fn();
+  } catch (error) {
+    expect(error).toBeInstanceOf(DomainError);
+    expect((error as DomainError).code).toBe(code);
+    return;
+  }
+  throw new Error(`expected ${code}`);
+}
+
+describe('scoring', () => {
+  it('derives our score from shots and free throws, and theirs from quick buttons', () => {
+    const m = createTestMatch();
+    const [a, b] = m.players;
+    m.push(shotCommand(m.ctx(), { playerId: a!.playerId, point: corner3, made: true }));
+    m.push(shotCommand(m.ctx(), { playerId: a!.playerId, point: layup, made: false }));
+    m.push(shotCommand(m.ctx(), { playerId: b!.playerId, point: layup, made: true }));
+    m.push(freeThrowCommand(m.ctx(), { playerId: b!.playerId, attempted: 2, made: 1 }));
+    m.push(opponentScoreCommand(m.ctx(), 3));
+    m.push(opponentScoreCommand(m.ctx(), 2));
+
+    const s = m.state();
+    expect(s.score).toEqual({ us: 6, them: 5 });
+    const lineA = s.players.find((p) => p.playerId === a!.playerId)!;
+    expect(lineA.shooting).toMatchObject({ fg3a: 1, fg3m: 1, fg2a: 1, fg2m: 0 });
+    expect(lineA.points).toBe(3);
+    const lineB = s.players.find((p) => p.playerId === b!.playerId)!;
+    expect(lineB.shooting).toMatchObject({ fta: 2, ftm: 1, fg2m: 1 });
+    expect(lineB.points).toBe(3);
+  });
+
+  it('deduces the shot value from the position, and allows overriding it', () => {
+    const m = createTestMatch();
+    const p = m.players[0]!.playerId;
+    const auto = shotCommand(m.ctx(), { playerId: p, point: corner3, made: true });
+    expect(auto.payload).toMatchObject({ value: 3, valueOverridden: false });
+    const forced = shotCommand(m.ctx(), { playerId: p, point: corner3, made: true, value: 2 });
+    expect(forced.payload).toMatchObject({ value: 2, valueOverridden: true });
+  });
+
+  it('tracks points per period', () => {
+    const m = createTestMatch();
+    const p = m.players[0]!.playerId;
+    m.push(shotCommand(m.ctx(), { playerId: p, point: layup, made: true }));
+    m.push(advancePeriodCommand(m.ctx()));
+    m.push(opponentScoreCommand(m.ctx(), 3));
+    m.push(advancePeriodCommand(m.ctx()));
+    expect(m.state().scoreByPeriod).toEqual({ us: [2, 0, 0], them: [0, 3, 0] });
+  });
+});
+
+describe('"−1" corrections', () => {
+  it('lowers the opponent score but never below 0', () => {
+    const m = createTestMatch();
+    expectCode(() => minusOnePointCommand(m.ctx(), 'them'), 'NOTHING_TO_CORRECT');
+    m.push(opponentScoreCommand(m.ctx(), 1));
+    m.push(minusOnePointCommand(m.ctx(), 'them'));
+    expect(m.state().score.them).toBe(0);
+    expectCode(() => minusOnePointCommand(m.ctx(), 'them'), 'NOTHING_TO_CORRECT');
+  });
+
+  it('adjusts our score without changing shooting percentages', () => {
+    const m = createTestMatch();
+    const p = m.players[0]!.playerId;
+    m.push(shotCommand(m.ctx(), { playerId: p, point: layup, made: true }));
+    m.push(minusOnePointCommand(m.ctx(), 'us'));
+    const s = m.state();
+    expect(s.score.us).toBe(1);
+    expect(s.players[0]!.shooting).toMatchObject({ fg2a: 1, fg2m: 1 });
+    expect(s.players[0]!.points).toBe(2); // player points come from shots only
+  });
+
+  it('lowers the opponent team fouls of the current period, never below 0', () => {
+    const m = createTestMatch();
+    expectCode(() => minusOneOpponentFoulCommand(m.ctx()), 'NOTHING_TO_CORRECT');
+    m.push(opponentFoulCommand(m.ctx()));
+    m.push(opponentFoulCommand(m.ctx()));
+    m.push(minusOneOpponentFoulCommand(m.ctx()));
+    expect(m.state().teamFouls.them).toBe(1);
+  });
+
+  it('removes the last foul of one of our players and updates alerts and team fouls', () => {
+    const m = createTestMatch();
+    const p = m.players[0]!.playerId;
+    expect(playersWithFouls(m.state())).toHaveLength(0);
+    for (let i = 0; i < 5; i += 1) m.push(foulCommand(m.ctx(), { playerId: p, kind: 'personal' }));
+    expect(m.state().players[0]!.status).toBe('fouled_out');
+    expect(playersWithFouls(m.state()).map((x) => x.playerId)).toEqual([p]);
+
+    m.push(minusOnePlayerFoulCommand(m.ctx(), p));
+    const s = m.state();
+    expect(s.players[0]!.fouls.total).toBe(4);
+    expect(s.players[0]!.status).toBe('warning');
+    expect(s.teamFouls.us).toBe(4);
+  });
+
+  it('records each correction as an event visible in the history, and can undo it', () => {
+    const m = createTestMatch();
+    m.push(opponentScoreCommand(m.ctx(), 2));
+    const minus = m.push(minusOnePointCommand(m.ctx(), 'them'));
+    expect(m.state().history[0]!.event.id).toBe(minus.id);
+    m.push(toggleVoidCommand(m.ctx(), minus.id));
+    expect(m.state().score.them).toBe(2);
+    expect(m.events).toHaveLength(3); // nothing deleted
+  });
+
+  it('can restore a foul removed with "−1"', () => {
+    const m = createTestMatch();
+    const p = m.players[0]!.playerId;
+    const foul = m.push(foulCommand(m.ctx(), { playerId: p, kind: 'personal' }));
+    m.push(minusOnePlayerFoulCommand(m.ctx(), p));
+    expect(m.state().history.find((h) => h.event.id === foul.id)!.voided).toBe(true);
+    m.push(toggleVoidCommand(m.ctx(), foul.id));
+    expect(m.state().players[0]!.fouls.total).toBe(1);
+  });
+});
+
+describe('foul rules (FIBA)', () => {
+  it('flags a player at 4 fouls and fouls them out at 5', () => {
+    const m = createTestMatch();
+    const p = m.players[0]!.playerId;
+    for (let i = 0; i < 4; i += 1) m.push(foulCommand(m.ctx(), { playerId: p, kind: 'personal' }));
+    expect(m.state().players[0]!.status).toBe('warning');
+    m.push(foulCommand(m.ctx(), { playerId: p, kind: 'personal' }));
+    expect(m.state().players[0]).toMatchObject({
+      status: 'fouled_out',
+      fouledOutReason: 'personal_limit',
+    });
+    expectCode(
+      () => shotCommand(m.ctx(), { playerId: p, point: layup, made: true }),
+      'PLAYER_FOULED_OUT',
+    );
+    expectCode(() => foulCommand(m.ctx(), { playerId: p, kind: 'personal' }), 'PLAYER_FOULED_OUT');
+  });
+
+  it.each([
+    [['technical', 'technical'], 'two_technical'],
+    [['unsportsmanlike', 'unsportsmanlike'], 'two_unsportsmanlike'],
+    [['technical', 'unsportsmanlike'], 'technical_and_unsportsmanlike'],
+    [['disqualifying'], 'disqualifying'],
+  ] as const)('disqualifies after %j', (kinds, reason) => {
+    const m = createTestMatch();
+    const p = m.players[0]!.playerId;
+    for (const kind of kinds) m.push(foulCommand(m.ctx(), { playerId: p, kind }));
+    expect(m.state().players[0]).toMatchObject({ status: 'fouled_out', fouledOutReason: reason });
+  });
+
+  it('does not disqualify after 1 technical and personals below the limit', () => {
+    const m = createTestMatch();
+    const p = m.players[0]!.playerId;
+    m.push(foulCommand(m.ctx(), { playerId: p, kind: 'technical' }));
+    m.push(foulCommand(m.ctx(), { playerId: p, kind: 'personal' }));
+    expect(m.state().players[0]!.status).toBe('ok');
+  });
+
+  it('counts team fouls per period and flags the penalty at the limit', () => {
+    const m = createTestMatch();
+    const ids = m.players.map((p) => p.playerId);
+    for (let i = 0; i < 3; i += 1)
+      m.push(foulCommand(m.ctx(), { playerId: ids[i]!, kind: 'personal' }));
+    expect(m.state().inPenalty.us).toBe(false);
+    m.push(foulCommand(m.ctx(), { playerId: ids[3]!, kind: 'technical' }));
+    expect(m.state().teamFouls.us).toBe(4);
+    expect(m.state().inPenalty.us).toBe(true);
+    m.push(advancePeriodCommand(m.ctx()));
+    expect(m.state().teamFouls).toEqual({ us: 0, them: 0 });
+    expect(m.state().inPenalty.us).toBe(false);
+  });
+
+  it('uses a configurable limit for halves (7 by default)', () => {
+    const m = createTestMatch('halves');
+    for (let i = 0; i < 6; i += 1) m.push(opponentFoulCommand(m.ctx()));
+    expect(m.state().inPenalty.them).toBe(false);
+    m.push(opponentFoulCommand(m.ctx()));
+    expect(m.state().inPenalty.them).toBe(true);
+  });
+
+  it('keeps coach and bench technicals out of team fouls', () => {
+    const m = createTestMatch();
+    m.push(benchTechnicalCommand(m.ctx(), 'coach'));
+    m.push(benchTechnicalCommand(m.ctx(), 'bench'));
+    const s = m.state();
+    expect(s.teamFouls.us).toBe(0);
+    expect(s.coach).toEqual({ coachTechnicals: 1, benchTechnicals: 1, ejected: false });
+  });
+
+  it('ejects the coach after 2 personal technicals', () => {
+    const m = createTestMatch();
+    m.push(benchTechnicalCommand(m.ctx(), 'coach'));
+    m.push(benchTechnicalCommand(m.ctx(), 'coach'));
+    expect(m.state().coach.ejected).toBe(true);
+  });
+
+  it('ejects the coach after 3 technicals including the bench', () => {
+    const m = createTestMatch();
+    m.push(benchTechnicalCommand(m.ctx(), 'coach'));
+    m.push(benchTechnicalCommand(m.ctx(), 'bench'));
+    expect(m.state().coach.ejected).toBe(false);
+    m.push(benchTechnicalCommand(m.ctx(), 'bench'));
+    expect(m.state().coach.ejected).toBe(true);
+  });
+});
+
+describe('periods and overtime', () => {
+  it('advances through regulation, then only allows overtime on a tie', () => {
+    const m = createTestMatch();
+    for (let i = 0; i < 3; i += 1) m.push(advancePeriodCommand(m.ctx()));
+    m.push(opponentScoreCommand(m.ctx(), 2));
+    expect(m.state()).toMatchObject({ period: 4, nextPeriod: null });
+    expectCode(() => advancePeriodCommand(m.ctx()), 'CANNOT_ADVANCE_PERIOD');
+
+    m.push(shotCommand(m.ctx(), { playerId: m.players[0]!.playerId, point: layup, made: true }));
+    expect(m.state().nextPeriod).toBe('overtime');
+    m.push(advancePeriodCommand(m.ctx()));
+    expect(m.state()).toMatchObject({ period: 5, overtime: true });
+    expect(periodInfo(5, 'quarters')).toEqual({ kind: 'OT', n: 1 });
+  });
+
+  it('allows as many overtimes as needed, also with halves', () => {
+    const m = createTestMatch('halves');
+    m.push(advancePeriodCommand(m.ctx()));
+    m.push(advancePeriodCommand(m.ctx())); // tied 0-0: OT1
+    m.push(advancePeriodCommand(m.ctx())); // still tied: OT2
+    expect(m.state()).toMatchObject({ period: 4, overtime: true });
+    expect(periodInfo(4, 'halves')).toEqual({ kind: 'OT', n: 2 });
+  });
+
+  it('adds overtime team fouls to the last regulation period', () => {
+    expect(teamFoulPeriod(5, 'quarters')).toBe(4);
+    expect(teamFoulPeriod(3, 'halves')).toBe(2);
+
+    const m = createTestMatch();
+    for (let i = 0; i < 3; i += 1) m.push(advancePeriodCommand(m.ctx()));
+    for (let i = 0; i < 3; i += 1) m.push(opponentFoulCommand(m.ctx()));
+    m.push(advancePeriodCommand(m.ctx())); // OT1 (0-0)
+    expect(m.state().teamFouls.them).toBe(3);
+    m.push(opponentFoulCommand(m.ctx()));
+    expect(m.state().teamFouls.them).toBe(4);
+    expect(m.state().inPenalty.them).toBe(true);
+    expect(m.state().teamFoulsByPeriod.them).toEqual([0, 0, 0, 4]);
+  });
+
+  it('shows overtime points as their own period', () => {
+    const m = createTestMatch('halves');
+    m.push(advancePeriodCommand(m.ctx()));
+    m.push(advancePeriodCommand(m.ctx()));
+    m.push(opponentScoreCommand(m.ctx(), 3));
+    expect(m.state().scoreByPeriod.them).toEqual([0, 0, 3]);
+  });
+});
+
+describe('undo, history and amendments', () => {
+  it('undoes the last action with a void event, and undo again goes further back', () => {
+    const m = createTestMatch();
+    const p = m.players[0]!.playerId;
+    expectCode(() => undoLastCommand(m.ctx()), 'NOTHING_TO_UNDO');
+    m.push(shotCommand(m.ctx(), { playerId: p, point: corner3, made: true }));
+    m.push(opponentScoreCommand(m.ctx(), 2));
+    m.push(undoLastCommand(m.ctx()));
+    expect(m.state().score).toEqual({ us: 3, them: 0 });
+    m.push(undoLastCommand(m.ctx()));
+    expect(m.state().score).toEqual({ us: 0, them: 0 });
+    expect(m.events).toHaveLength(4);
+    expect(m.state().history.filter((h) => h.voided)).toHaveLength(2);
+  });
+
+  it('restores a cancelled event by cancelling the void (void of void)', () => {
+    const m = createTestMatch();
+    const shot = m.push(
+      shotCommand(m.ctx(), { playerId: m.players[0]!.playerId, point: layup, made: true }),
+    );
+    m.push(toggleVoidCommand(m.ctx(), shot.id));
+    expect(m.state().score.us).toBe(0);
+    m.push(toggleVoidCommand(m.ctx(), shot.id));
+    expect(m.state().score.us).toBe(2);
+    expect(m.state().history.find((h) => h.event.id === shot.id)!.voided).toBe(false);
+  });
+
+  it('undoing a period change goes back to the previous period', () => {
+    const m = createTestMatch();
+    m.push(advancePeriodCommand(m.ctx()));
+    m.push(undoLastCommand(m.ctx()));
+    expect(m.state().period).toBe(1);
+  });
+
+  it('amends a shot (player, result and value follow the new position)', () => {
+    const m = createTestMatch();
+    const [a, b] = m.players;
+    const shot = m.push(shotCommand(m.ctx(), { playerId: a!.playerId, point: layup, made: false }));
+    m.push(amendCommand(m.ctx(), shot.id, { playerId: b!.playerId, made: true, ...corner3 }));
+    const s = m.state();
+    expect(s.score.us).toBe(3);
+    expect(s.players.find((p) => p.playerId === a!.playerId)!.shooting.fg2a).toBe(0);
+    expect(s.players.find((p) => p.playerId === b!.playerId)!.shooting).toMatchObject({
+      fg3a: 1,
+      fg3m: 1,
+    });
+    expect(s.history.find((h) => h.event.id === shot.id)!.amended).toBe(true);
+  });
+
+  it('amends a foul type, and voiding the amendment restores the original', () => {
+    const m = createTestMatch();
+    const p = m.players[0]!.playerId;
+    const foul = m.push(foulCommand(m.ctx(), { playerId: p, kind: 'personal' }));
+    const fix = m.push(amendCommand(m.ctx(), foul.id, { kind: 'disqualifying' }));
+    expect(m.state().players[0]!.status).toBe('fouled_out');
+    m.push(toggleVoidCommand(m.ctx(), fix.id));
+    expect(m.state().players[0]!.status).toBe('ok');
+  });
+
+  it('ends the match, blocks new actions, and can be resumed by undoing the end', () => {
+    const m = createTestMatch();
+    m.push(endMatchCommand(m.ctx()));
+    expect(m.state().ended).toBe(true);
+    expectCode(() => opponentScoreCommand(m.ctx(), 2), 'MATCH_ENDED');
+    m.push(undoLastCommand(m.ctx()));
+    expect(m.state().ended).toBe(false);
+  });
+
+  it('refuses players who are not in the game', () => {
+    const m = createTestMatch();
+    expectCode(
+      () => shotCommand(m.ctx(), { playerId: crypto.randomUUID(), point: layup, made: true }),
+      'PLAYER_NOT_IN_MATCH',
+    );
+  });
+});
+
+describe('event ordering and merge', () => {
+  it('orders by sequence number, not by wall-clock time', () => {
+    const m = createTestMatch();
+    m.push(opponentScoreCommand(m.ctx(), 2));
+    m.push(opponentScoreCommand(m.ctx(), 3));
+    const [first, second] = m.events;
+    // A phone clock going backwards must not change the order.
+    const skewed = [{ ...second!, createdAt: '2020-01-01T00:00:00.000Z' }, first!];
+    expect(sortEvents(skewed).map((e) => e.seq)).toEqual([1, 2]);
+  });
+
+  it('breaks sequence ties by device id', () => {
+    const a = { seq: 3, deviceId: 'b' };
+    const b = { seq: 3, deviceId: 'a' };
+    expect(sortEvents([a, b])).toEqual([b, a]);
+  });
+
+  it('merges imports idempotently (no duplicates when importing twice)', () => {
+    const m = createTestMatch();
+    const p = m.players[0]!.playerId;
+    m.push(shotCommand(m.ctx(), { playerId: p, point: layup, made: true }));
+    m.push(opponentScoreCommand(m.ctx(), 2));
+    const local = m.events.slice(0, 1);
+    const once = mergeEvents(local, m.events);
+    expect(once.added).toHaveLength(1);
+    const twice = mergeEvents(once.events, m.events);
+    expect(twice.added).toHaveLength(0);
+    expect(twice.events).toHaveLength(2);
+  });
+
+  it('produces events that pass schema validation', () => {
+    const m = createTestMatch();
+    const p = m.players[0]!.playerId;
+    m.push(shotCommand(m.ctx(), { playerId: p, point: corner3, made: true }));
+    m.push(freeThrowCommand(m.ctx(), { playerId: p, attempted: 3, made: 2 }));
+    m.push(foulCommand(m.ctx(), { playerId: p, kind: 'personal' }));
+    m.push(minusOnePlayerFoulCommand(m.ctx(), p));
+    m.push(advancePeriodCommand(m.ctx()));
+    m.push(undoLastCommand(m.ctx()));
+    for (const event of m.events) expect(matchEventSchema.safeParse(event).success).toBe(true);
+  });
+});
