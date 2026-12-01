@@ -11,6 +11,7 @@ import { Card, SectionTitle } from '@/ui/components/Card';
 import { ListSkeleton } from '@/ui/components/Skeleton';
 import { cn } from '@/ui/cn';
 import { useToast } from '@/ui/toast';
+import { GameStats } from '@/features/stats/GameStats';
 import { periodLabel } from './labels';
 import { useMatch } from './useMatch';
 
@@ -235,6 +236,8 @@ export function MatchSummaryPage() {
           </div>
         </Card>
       )}
+
+      <GameStats game={{ match, state }} />
     </div>
   );
 }
