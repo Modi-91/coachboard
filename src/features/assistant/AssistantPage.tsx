@@ -15,7 +15,6 @@ import {
   Users,
   Workflow,
 } from 'lucide-react';
-import type { TrainingPlanDraft } from '@/core/agent';
 import type { TrainingPlan } from '@/core/schemas/training';
 import { db } from '@/db/db';
 import { trainingPlanRepository } from '@/db/trainingPlans';
@@ -33,6 +32,7 @@ import { AgentSteps } from './AgentSteps';
 import { stepElementId, stepsElementId } from './stepIds';
 import { AnswerText } from './AnswerText';
 import { buildAgentContext, rosterOf } from './agentContext';
+import { PlayDraftCard } from './PlayDraftCard';
 import { SavedPlanCard, TrainingPlanDraftCard } from './TrainingPlanCard';
 import { useAssistant, type ChatEntry, type Conversation } from './useAssistant';
 
@@ -74,12 +74,7 @@ function Entry({
 }) {
   const { t } = useTranslation();
   const unsourced = useMemo(() => new Set(entry.unsourced), [entry.unsourced]);
-  const drafts = entry.steps
-    .map((step) => step.output?.draft)
-    .filter(
-      (draft): draft is { type: 'training_plan'; plan: TrainingPlanDraft } =>
-        draft?.type === 'training_plan',
-    );
+  const drafts = entry.steps.flatMap((step) => (step.output?.draft ? [step.output.draft] : []));
 
   const cite = (ref: number) => {
     const steps = document.getElementById(stepsElementId(entry.id));
@@ -133,9 +128,13 @@ function Entry({
             {entry.error}
           </p>
         ) : null}
-        {drafts.map((draft, i) => (
-          <TrainingPlanDraftCard key={i} teamId={teamId} draft={draft.plan} />
-        ))}
+        {drafts.map((draft, i) =>
+          draft.type === 'training_plan' ? (
+            <TrainingPlanDraftCard key={i} teamId={teamId} draft={draft.plan} />
+          ) : (
+            <PlayDraftCard key={i} draft={draft.play} />
+          ),
+        )}
       </Card>
     </li>
   );

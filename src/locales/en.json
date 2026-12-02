@@ -617,6 +617,15 @@
       "minutes_other": "{{count}} minutes",
       "minutesShort_one": "{{count}} min",
       "minutesShort_other": "{{count}} min"
+    },
+    "playDraft": {
+      "title": "Proposed play",
+      "save": "Add to playbook",
+      "edit": "Edit in the editor",
+      "dismiss": "Decline",
+      "saved": "Added to playbook",
+      "open": "View in playbook",
+      "saveError": "Could not add this play (invalid data)."
     }
   },
   "playbook": {

@@ -617,6 +617,15 @@
       "minutes_other": "{{count}} minutes",
       "minutesShort_one": "{{count}} min",
       "minutesShort_other": "{{count}} min"
+    },
+    "playDraft": {
+      "title": "Proposition de système",
+      "save": "Ajouter au playbook",
+      "edit": "Modifier dans l'éditeur",
+      "dismiss": "Refuser",
+      "saved": "Ajouté au playbook",
+      "open": "Voir dans le playbook",
+      "saveError": "Impossible d'ajouter ce système (données invalides)."
     }
   },
   "playbook": {
