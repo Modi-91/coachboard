@@ -583,7 +583,10 @@
       "get_shot_chart_by_zone": "Shots by zone",
       "get_foul_report": "Foul report",
       "compare_periods": "Period comparison",
-      "draft_training_plan": "Practice draft"
+      "draft_training_plan": "Practice draft",
+      "search_playbook": "Playbook search",
+      "get_play_details": "Play details",
+      "draft_play": "Play draft"
     },
     "summary": {
       "list_matches": "{{count}} game(s) listed",
@@ -593,7 +596,10 @@
       "get_shot_chart_by_zone": "{{shots}} shots by zone",
       "get_foul_report": "{{fouls}} fouls analyzed",
       "compare_periods": "{{periods}} periods compared",
-      "draft_training_plan": "\"{{title}}\", {{minutes}} min, waiting for your approval"
+      "draft_training_plan": "\"{{title}}\", {{minutes}} min, waiting for your approval",
+      "search_playbook": "{{count}} play(s) found",
+      "get_play_details": "\"{{name}}\"",
+      "draft_play": "\"{{name}}\", {{steps}} step(s), awaiting your approval"
     },
     "plan": {
       "draftTitle": "Practice proposal",

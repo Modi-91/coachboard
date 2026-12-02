@@ -25,6 +25,15 @@ import {
 } from './context';
 import { TOOL_DESCRIPTIONS, type ToolName } from './prompts/tool-descriptions';
 import type { JsonSchema, ToolSpec } from './types';
+import {
+  describePlay,
+  draftPlayInputSchema,
+  DraftError,
+  draftToPlay,
+  PLAY_CATEGORIES,
+  type DraftPlayInput,
+  type Play,
+} from '../playbook';
 
 /** Short line shown in the agent's steps: an i18n key suffix and its values. */
 export interface ToolSummary {
@@ -53,7 +62,7 @@ export interface ToolOutput {
   data: unknown;
   summary: ToolSummary;
   /** Proposal tools: something the coach may accept, shown in the interface. */
-  draft?: { type: 'training_plan'; plan: TrainingPlanDraft };
+  draft?: { type: 'training_plan'; plan: TrainingPlanDraft } | { type: 'play'; play: Play };
 }
 
 export interface AgentTool<S extends z.ZodType = z.ZodType> {
@@ -550,7 +559,105 @@ const draftTrainingPlan: AgentTool<typeof trainingPlanInput> = {
   },
 };
 
-/** Every tool of this step. Playbook tools (search_playbook, draft_play...) come with step 5. */
+// ---------------------------------------------------------------- playbook
+
+const fold = (value: string) =>
+  value
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase();
+
+function findPlay(ctx: AgentContext, playId: string): Play {
+  const id = playId.trim().toLowerCase();
+  const play = id.length >= 6 ? ctx.plays.find((p) => p.id.startsWith(id)) : undefined;
+  if (!play) throw new ToolError(`Unknown play_id "${playId}". Call search_playbook to get ids.`);
+  return play;
+}
+
+const searchPlaybook: AgentTool = {
+  name: 'search_playbook',
+  kind: 'read',
+  input: z.object({
+    query: z
+      .string()
+      .max(80)
+      .optional()
+      .describe('Words to look for in names, tags, descriptions and instructions.'),
+    category: z.enum(PLAY_CATEGORIES).optional(),
+  }),
+  run(
+    { query, category }: { query?: string | undefined; category?: Play['category'] | undefined },
+    ctx,
+  ) {
+    const words = fold(query ?? '')
+      .split(/\s+/)
+      .filter(Boolean);
+    const matches = ctx.plays
+      .filter((play) => !category || play.category === category)
+      .filter((play) => {
+        const text = fold([play.name, ...play.tags, play.description, play.instructions].join(' '));
+        return words.every((word) => text.includes(word));
+      })
+      .map((play) => ({
+        play_id: shortId(play.id),
+        name: play.name,
+        category: play.category,
+        tags: play.tags,
+        court: play.court,
+        steps: play.steps.length,
+        description: play.description.slice(0, 200),
+      }));
+    return {
+      data: { plays_in_playbook: ctx.plays.length, matches },
+      summary: { key: 'search_playbook', values: { count: matches.length } },
+    };
+  },
+};
+
+const getPlayDetails: AgentTool = {
+  name: 'get_play_details',
+  kind: 'read',
+  input: z.object({ play_id: z.string().min(6).max(36).describe('play_id from search_playbook.') }),
+  run({ play_id }: { play_id: string }, ctx) {
+    const play = findPlay(ctx, play_id);
+    return {
+      data: { play_id: shortId(play.id), ...describePlay(play) },
+      summary: { key: 'get_play_details', values: { name: play.name } },
+    };
+  },
+};
+
+/** Placeholder id: the app gives the play a real id when the coach keeps it. */
+export const DRAFT_PLAY_ID = '00000000-0000-4000-8000-000000000000';
+
+const draftPlay: AgentTool<typeof draftPlayInputSchema> = {
+  name: 'draft_play',
+  kind: 'draft',
+  input: draftPlayInputSchema,
+  run(input: DraftPlayInput, ctx) {
+    let play: Play;
+    try {
+      play = draftToPlay(input, {
+        id: DRAFT_PLAY_ID,
+        now: ctx.now.toISOString(),
+        source: 'assistant',
+      });
+    } catch (error) {
+      if (error instanceof DraftError) throw new ToolError(error.message);
+      throw error;
+    }
+    return {
+      data: {
+        status: 'draft_shown_to_coach',
+        note: 'Nothing was saved. The coach sees an animated preview and may add it to the playbook.',
+        steps: describePlay(play).steps,
+      },
+      summary: { key: 'draft_play', values: { name: play.name, steps: play.steps.length } },
+      draft: { type: 'play', play },
+    };
+  },
+};
+
 export const AGENT_TOOLS: readonly AgentTool[] = [
   listMatches,
   getMatchSummary,
@@ -559,7 +666,10 @@ export const AGENT_TOOLS: readonly AgentTool[] = [
   getShotChartByZone,
   getFoulReport,
   comparePeriods,
+  searchPlaybook,
+  getPlayDetails,
   draftTrainingPlan as unknown as AgentTool,
+  draftPlay as unknown as AgentTool,
 ];
 
 export function findTool(name: string): AgentTool | undefined {

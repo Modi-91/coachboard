@@ -2,7 +2,7 @@
  * Tool descriptions sent to the model. Versioned on purpose: any change here can change
  * the agent's behaviour, so bump TOOL_DESCRIPTIONS_VERSION and re-run the model evaluation.
  */
-export const TOOL_DESCRIPTIONS_VERSION = '1.0.0';
+export const TOOL_DESCRIPTIONS_VERSION = '1.1.0';
 
 export const TOOL_DESCRIPTIONS = {
   list_matches:
@@ -34,6 +34,20 @@ export const TOOL_DESCRIPTIONS = {
     'Period-by-period comparison (Q1..Q4 or H1, H2, then overtimes): points scored and allowed, ' +
     'shooting and fouls per period. For one game, or summed over completed games with ' +
     'averages. Can be narrowed to a player (then points and shooting are for that player only).',
+  search_playbook:
+    "Searches the coach's playbook (the team's own plays): by words in names, tags, " +
+    'descriptions and instructions, and/or by category. Without arguments: every play. ' +
+    'Returns play_id, name, category, tags and number of steps.',
+  get_play_details:
+    'One play of the playbook in words: category, tags, description, coaching instructions, ' +
+    "and for each step the players' positions (named court spots), who has the ball and the " +
+    'actions (cuts, passes, dribbles, screens).',
+  draft_play:
+    'Shows the coach a DRAFT play on an animated court. Nothing is saved: the coach may add ' +
+    'it to the playbook, edit it or discard it. Place players with named spots (step 1: all ' +
+    'players on the floor, "X1".."X5" for defenders), give the ball holder, then actions per ' +
+    'step: move, dribble or screen to a spot or a teammate, pass to a teammate (only the ball ' +
+    'holder passes). Each step starts where the previous one ended. Keep it to 2-5 steps.',
   draft_training_plan:
     'Shows the coach a DRAFT training plan built from the statistics. Nothing is saved: the ' +
     'coach reviews the draft and decides to save it or not. Give the date (YYYY-MM-DD), a ' +

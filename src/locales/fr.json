@@ -583,7 +583,10 @@
       "get_shot_chart_by_zone": "Tirs par zone",
       "get_foul_report": "Rapport de fautes",
       "compare_periods": "Comparaison des périodes",
-      "draft_training_plan": "Brouillon d'entraînement"
+      "draft_training_plan": "Brouillon d'entraînement",
+      "search_playbook": "Recherche dans le playbook",
+      "get_play_details": "Détail d'un système",
+      "draft_play": "Brouillon de système"
     },
     "summary": {
       "list_matches": "{{count}} match(s) listé(s)",
@@ -593,7 +596,10 @@
       "get_shot_chart_by_zone": "{{shots}} tirs répartis par zone",
       "get_foul_report": "{{fouls}} fautes analysées",
       "compare_periods": "{{periods}} périodes comparées",
-      "draft_training_plan": "« {{title}} », {{minutes}} min, en attente de votre accord"
+      "draft_training_plan": "« {{title}} », {{minutes}} min, en attente de votre accord",
+      "search_playbook": "{{count}} système(s) trouvé(s)",
+      "get_play_details": "« {{name}} »",
+      "draft_play": "« {{name}} », {{steps}} étape(s), en attente de votre accord"
     },
     "plan": {
       "draftTitle": "Proposition d'entraînement",
