@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
+  ArrowRightLeft,
   ArrowLeft,
   Check,
   ChevronRight,
@@ -53,6 +54,7 @@ import { jerseyOf, periodLabel } from './labels';
 import { PlayerGrid } from './PlayerGrid';
 import { Scoreboard } from './Scoreboard';
 import { useMatch } from './useMatch';
+import { HandoffDialog } from '@/features/share/HandoffDialog';
 
 type Flow =
   | { kind: 'shot'; point: CourtPoint; playerId?: string; value: 2 | 3 }
@@ -87,6 +89,7 @@ function LiveEntry({ match, state, readOnly, run }: NonNullable<ReturnType<typeo
   const navigate = useNavigate();
   const { settings } = useSettings();
   const [flow, setFlow] = useState<Flow>(null);
+  const [handingOff, setHandingOff] = useState(false);
   const [courtRef, courtWidth] = useElementWidth<HTMLDivElement>();
   const locked = readOnly || state.ended;
   const ctx = { match, state };
@@ -156,6 +159,14 @@ function LiveEntry({ match, state, readOnly, run }: NonNullable<ReturnType<typeo
           {t('matches.title')}
         </Link>
         <div className="flex gap-1">
+          {!readOnly && !state.ended ? (
+            <ToolbarButton
+              onClick={() => setHandingOff(true)}
+              icon={<ArrowRightLeft className="size-5" aria-hidden />}
+            >
+              {t('handoff.button')}
+            </ToolbarButton>
+          ) : null}
           <ToolbarButton
             onClick={() => setFlow({ kind: 'history' })}
             icon={<History className="size-5" aria-hidden />}
@@ -177,10 +188,11 @@ function LiveEntry({ match, state, readOnly, run }: NonNullable<ReturnType<typeo
 
       {readOnly ? (
         <p className="border-border bg-surface-2 flex items-center gap-2 rounded-xl border p-3 text-sm">
-          <Lock className="text-muted size-4" aria-hidden />
-          {match.status === 'validated' ? t('summary.validated') : t('live.readOnly')}
+          <Lock className="text-muted size-4 shrink-0" aria-hidden />
+          {match.status === 'validated' ? t('summary.validated') : t('handoff.readOnly')}
         </p>
       ) : null}
+      {handingOff ? <HandoffDialog match={match} onClose={() => setHandingOff(false)} /> : null}
 
       <div ref={courtRef} className="rounded-card overflow-hidden">
         <HalfCourt

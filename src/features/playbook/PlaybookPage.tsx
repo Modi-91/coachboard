@@ -1,11 +1,14 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useTranslation } from 'react-i18next';
-import { BookOpen, FileDown, FileUp, Plus, Search } from 'lucide-react';
+import { BookOpen, FileUp, Plus, Search, Share2 } from 'lucide-react';
 import { newId } from '@/core/ids';
 import { PLAY_CATEGORIES, playFromTemplate, TEMPLATE_IDS, type TemplateId } from '@/core/playbook';
-import { PlayImportError, playRepository } from '@/db/plays';
+import { playRepository } from '@/db/plays';
+import { shareFileName } from '@/core/share';
+import { ReceiveDialog } from '@/features/share/ReceiveDialog';
+import { ShareDialog } from '@/features/share/ShareDialog';
 import { Badge } from '@/ui/components/Badge';
 import { Button } from '@/ui/components/Button';
 import { Dialog, DialogBody, DialogFooter } from '@/ui/components/Dialog';
@@ -14,10 +17,13 @@ import { TextField } from '@/ui/components/Field';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { ListSkeleton } from '@/ui/components/Skeleton';
 import { cn } from '@/ui/cn';
-import { downloadPlays } from './files';
 import { PlayThumbnail } from './PlayThumbnail';
 
-const fold = (text: string) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const fold = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase();
 
 function NewPlayDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useTranslation();
@@ -101,8 +107,8 @@ export function PlaybookPage() {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
-  const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
-  const fileInput = useRef<HTMLInputElement>(null);
+  const [receiving, setReceiving] = useState(false);
+  const [sharingAll, setSharingAll] = useState(false);
 
   const visible = useMemo(() => {
     const q = fold(query.trim());
@@ -112,16 +118,6 @@ export function PlaybookPage() {
         (!q || fold([play.name, ...play.tags, play.description].join(' ')).includes(q)),
     );
   }, [plays, query, category]);
-
-  const importFile = async (file: File) => {
-    try {
-      const imported = await playRepository.importFile(await file.text());
-      setMessage({ tone: 'ok', text: t('playbook.imported', { count: imported.length }) });
-    } catch (error) {
-      const code = error instanceof PlayImportError ? error.message : 'INVALID_PLAYBOOK_FILE';
-      setMessage({ tone: 'error', text: t(`playbook.importError.${code}`) });
-    }
-  };
 
   const used = new Set((plays ?? []).map((p) => p.category));
 
@@ -135,17 +131,6 @@ export function PlaybookPage() {
             {t('playbook.new')}
           </Button>
         }
-      />
-      <input
-        ref={fileInput}
-        type="file"
-        accept=".json,application/json"
-        className="hidden"
-        onChange={(event) => {
-          const file = event.target.files?.[0];
-          event.target.value = '';
-          if (file) void importFile(file);
-        }}
       />
       {plays === undefined ? (
         <ListSkeleton />
@@ -165,7 +150,7 @@ export function PlaybookPage() {
               <Button
                 variant="secondary"
                 icon={<FileUp className="size-5" aria-hidden />}
-                onClick={() => fileInput.current?.click()}
+                onClick={() => setReceiving(true)}
               >
                 {t('playbook.import')}
               </Button>
@@ -192,14 +177,14 @@ export function PlaybookPage() {
             <Button
               variant="secondary"
               icon={<FileUp className="size-5" aria-hidden />}
-              onClick={() => fileInput.current?.click()}
+              onClick={() => setReceiving(true)}
             >
               {t('playbook.import')}
             </Button>
             <Button
               variant="secondary"
-              icon={<FileDown className="size-5" aria-hidden />}
-              onClick={() => downloadPlays(plays, 'playbook.coachboard.json')}
+              icon={<Share2 className="size-5" aria-hidden />}
+              onClick={() => setSharingAll(true)}
             >
               {t('playbook.exportAll')}
             </Button>
@@ -250,13 +235,17 @@ export function PlaybookPage() {
           </ul>
         </>
       )}
-      {message ? (
-        <p
-          role="status"
-          className={cn('text-sm', message.tone === 'error' ? 'text-missed' : 'text-made')}
-        >
-          {message.text}
-        </p>
+      {receiving ? <ReceiveDialog onClose={() => setReceiving(false)} /> : null}
+      {sharingAll && plays ? (
+        <ShareDialog
+          title={t('playbook.exportAll')}
+          intro={t('share.playsIntro', { count: plays.length })}
+          onClose={() => setSharingAll(false)}
+          load={async () => ({
+            fileName: shareFileName('playbook', '', new Date().toISOString().slice(0, 10)),
+            json: JSON.stringify(playRepository.toFile(plays)),
+          })}
+        />
       ) : null}
       {creating ? <NewPlayDialog open onClose={() => setCreating(false)} /> : null}
     </div>

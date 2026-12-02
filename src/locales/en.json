@@ -251,7 +251,6 @@
     "coachEjected": "Coach ejected",
     "coachTechs": "Coach T: {{coach}} · Bench T: {{bench}}",
     "fouledOut": "OUT",
-    "readOnly": "Read-only on this device",
     "ended": "Game over",
     "recorded": {
       "shotMade": "#{{jersey}} scores {{value}}",
@@ -642,12 +641,6 @@
     "noMatch": "No play matches this search.",
     "steps_one": "{{count}} step",
     "steps_other": "{{count}} steps",
-    "imported_one": "{{count}} play imported.",
-    "imported_other": "{{count}} plays imported.",
-    "importError": {
-      "NOT_JSON": "This file is not a JSON file.",
-      "INVALID_PLAYBOOK_FILE": "This file is not a valid CoachBoard playbook."
-    },
     "templateTitle": "Start from a template",
     "nameLabel": "Play name",
     "create": "Create",
@@ -691,7 +684,6 @@
     "duplicate": "Duplicate",
     "copyName": "{{name}} (copy)",
     "exportPng": "Image",
-    "exportFile": "File",
     "delete": "Delete",
     "deleteTitle": "Delete this play?",
     "deleteBody": "\"{{name}}\" will be deleted from this device.",
@@ -739,6 +731,86 @@
       "category": "Category",
       "tagsHint": "Comma separated",
       "invalid": "Change refused: the play would become invalid."
+    },
+    "share": "Share"
+  },
+  "share": {
+    "title": "Sharing between phones",
+    "settingsIntro": "Receive a game, a team, plays or a backup sent by another phone, as a file or QR codes. No server: everything goes straight from one device to the other.",
+    "receive": "Receive",
+    "receiveTitle": "Receive",
+    "receiveIntro": "Open the file you received (Messages, AirDrop, email…) or scan the QR codes shown on the other phone. Everything is checked before it is added, and nothing is ever duplicated.",
+    "chooseFile": "Choose a file",
+    "scanQr": "Scan QR codes",
+    "sendFile": "Send the file",
+    "sendFileHint": "Recommended. A {{size}} KB file to send by Messages, AirDrop, WhatsApp or email.",
+    "downloaded": "File \"{{name}}\" saved to your downloads. Send it to the other phone.",
+    "shared": "File sent.",
+    "showQr": "Show as QR codes",
+    "showQrHint": "No network needed: the other phone scans the screen. A big game takes several codes.",
+    "backToFile": "Back to sending a file",
+    "exportError": "Could not prepare the file.",
+    "matchTitle": "Share this game",
+    "matchIntro": "The other phone receives the game and its stats, read-only. To let it record the game, use \"Hand over\" during the game.",
+    "shareMatch": "Share the game",
+    "shareTeam": "Share the team",
+    "teamIntro": "Sends the team and its roster (names and numbers) to another phone.",
+    "playIntro": "Sends \"{{name}}\" to another phone (player, assistant).",
+    "playsIntro_one": "Sends {{count}} play to another phone.",
+    "playsIntro_other": "Sends the {{count}} plays of the playbook to another phone.",
+    "errors": {
+      "NOT_JSON": "This is not a CoachBoard file (unreadable JSON).",
+      "UNKNOWN_FORMAT": "This file was not created by CoachBoard.",
+      "NEWER_VERSION": "This file comes from a newer version of CoachBoard. Update the app, then try again.",
+      "INVALID_FILE": "This file is incomplete or damaged: nothing was imported.",
+      "IMPORT_FAILED": "The import failed: nothing was changed."
+    },
+    "result": {
+      "match": "Game against {{opponent}} received.",
+      "handoff": "Recording of the game against {{opponent}} received.",
+      "events_one": "{{count}} new event.",
+      "events_other": "{{count}} new events.",
+      "editable": "You can now record this game on this phone.",
+      "readOnly": "It is read-only on this phone.",
+      "team_one": "Team \"{{name}}\" received with {{count}} player.",
+      "team_other": "Team \"{{name}}\" received with {{count}} players.",
+      "plays_one": "{{count}} play added to the playbook.",
+      "plays_other": "{{count}} plays added to the playbook.",
+      "backup": "Backup restored: {{teams}} team(s), {{matches}} game(s), {{plays}} play(s). Nothing was overwritten or duplicated.",
+      "open": {
+        "match": "Open the game",
+        "team": "Open the team",
+        "plays": "Open the playbook",
+        "backup": "See my teams"
+      }
+    },
+    "qr": {
+      "codeLabel": "QR code {{n}} of {{total}}",
+      "previous": "Previous code",
+      "next": "Next code",
+      "pause": "Pause",
+      "play": "Play",
+      "sequenceHint_one": "{{count}} code.",
+      "sequenceHint_other": "{{count}} codes loop on screen. The other phone can read them in any order and shows which ones are missing.",
+      "singleHint": "Scan this code with the other phone (Receive, then Scan QR codes)."
+    },
+    "scan": {
+      "aim": "Point at the QR code shown on the other phone.",
+      "progress": "{{received}} of {{total}} codes read",
+      "missing": "Missing: {{list}}",
+      "corrupt": "The codes read do not match (check failed). Starting over: scan all the codes again.",
+      "denied": "Camera access is denied. Allow it in the browser settings, or send a file instead.",
+      "unavailable": "No usable camera here. Send a file instead."
     }
+  },
+  "handoff": {
+    "button": "Hand over",
+    "title": "Hand recording over to another phone",
+    "step1": "Send the game to the other phone, as a file or QR codes.",
+    "step2": "On the other phone: Games, then Receive. It can then go on recording.",
+    "step3": "Confirm here: this phone becomes read-only for this game, so two devices never record at the same time.",
+    "confirm": "The other phone received the game",
+    "confirmHint": "To record here again later, the other phone must send the game back with \"Hand over\".",
+    "readOnly": "Read-only: this game is being recorded on another phone. To record here again, have the game handed back with \"Hand over\"."
   }
 }

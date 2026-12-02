@@ -1,6 +1,10 @@
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, CheckCircle2, Flag, Lock, Play } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Flag, Lock, Play, Share2 } from 'lucide-react';
+import { shareFileName } from '@/core/share';
+import { shareRepository } from '@/db/share';
+import { ShareDialog } from '@/features/share/ShareDialog';
 import { endMatchCommand, undoLastCommand } from '@/core/match/commands';
 import { matchRepository } from '@/db/matches';
 import { errorKey } from '@/i18n';
@@ -23,6 +27,7 @@ export function MatchSummaryPage() {
   const data = useMatch(matchId);
   const { t, i18n } = useTranslation();
   const toast = useToast();
+  const [sharing, setSharing] = useState(false);
   if (data === undefined) return <ListSkeleton rows={4} />;
   if (data === null) return <p className="text-muted">{t('errors.MATCH_NOT_FOUND')}</p>;
   const { match, state, run, readOnly } = data;
@@ -62,6 +67,17 @@ export function MatchSummaryPage() {
         <ArrowLeft className="size-4" aria-hidden />
         {t('matches.title')}
       </Link>
+      {sharing ? (
+        <ShareDialog
+          title={t('share.matchTitle')}
+          intro={t('share.matchIntro')}
+          onClose={() => setSharing(false)}
+          load={async () => ({
+            fileName: shareFileName('match', match.opponent, match.date),
+            json: JSON.stringify(await shareRepository.exportMatch(match.id)),
+          })}
+        />
+      ) : null}
 
       <Card className="text-center">
         <p className="text-muted text-sm">
@@ -179,6 +195,15 @@ export function MatchSummaryPage() {
           </p>
         ) : null}
       </Card>
+
+      <Button
+        variant="secondary"
+        size="lg"
+        icon={<Share2 className="size-5" aria-hidden />}
+        onClick={() => setSharing(true)}
+      >
+        {t('share.shareMatch')}
+      </Button>
 
       {match.status === 'validated' ? (
         <p className="text-muted flex items-center justify-center gap-2">

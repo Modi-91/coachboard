@@ -251,7 +251,6 @@
     "coachEjected": "Coach exclu",
     "coachTechs": "T coach : {{coach}} · T banc : {{bench}}",
     "fouledOut": "EXCL",
-    "readOnly": "Lecture seule sur cet appareil",
     "ended": "Match terminé",
     "recorded": {
       "shotMade": "#{{jersey}} marque {{value}} pts",
@@ -642,12 +641,6 @@
     "noMatch": "Aucun système ne correspond à cette recherche.",
     "steps_one": "{{count}} étape",
     "steps_other": "{{count}} étapes",
-    "imported_one": "{{count}} système importé.",
-    "imported_other": "{{count}} systèmes importés.",
-    "importError": {
-      "NOT_JSON": "Ce fichier n'est pas un fichier JSON.",
-      "INVALID_PLAYBOOK_FILE": "Ce fichier n'est pas un playbook CoachBoard valide."
-    },
     "templateTitle": "Partir d'un modèle",
     "nameLabel": "Nom du système",
     "create": "Créer",
@@ -691,7 +684,6 @@
     "duplicate": "Dupliquer",
     "copyName": "{{name}} (copie)",
     "exportPng": "Image",
-    "exportFile": "Fichier",
     "delete": "Supprimer",
     "deleteTitle": "Supprimer ce système ?",
     "deleteBody": "« {{name}} » sera supprimé de cet appareil.",
@@ -739,6 +731,86 @@
       "category": "Catégorie",
       "tagsHint": "Séparés par des virgules",
       "invalid": "Modification refusée : le système deviendrait invalide."
+    },
+    "share": "Partager"
+  },
+  "share": {
+    "title": "Partage entre téléphones",
+    "settingsIntro": "Recevez un match, une équipe, des systèmes ou une sauvegarde envoyés par un autre téléphone, en fichier ou en QR codes. Aucun serveur : tout passe directement d'un appareil à l'autre.",
+    "receive": "Recevoir",
+    "receiveTitle": "Recevoir un partage",
+    "receiveIntro": "Ouvrez le fichier reçu (Messages, AirDrop, e-mail…) ou scannez les QR codes affichés sur l'autre téléphone. Tout est vérifié avant d'être ajouté, sans jamais créer de doublon.",
+    "chooseFile": "Choisir un fichier",
+    "scanQr": "Scanner des QR codes",
+    "sendFile": "Envoyer le fichier",
+    "sendFileHint": "Recommandé. Fichier de {{size}} Ko, à envoyer par Messages, AirDrop, WhatsApp ou e-mail.",
+    "downloaded": "Fichier « {{name}} » enregistré dans vos téléchargements. Envoyez-le à l'autre téléphone.",
+    "shared": "Fichier envoyé.",
+    "showQr": "Afficher en QR codes",
+    "showQrHint": "Sans réseau : l'autre téléphone scanne l'écran. Un gros match demande plusieurs codes.",
+    "backToFile": "Revenir à l'envoi par fichier",
+    "exportError": "Impossible de préparer le fichier.",
+    "matchTitle": "Partager ce match",
+    "matchIntro": "L'autre téléphone reçoit le match et ses statistiques en lecture seule. Pour lui confier la saisie, utilisez « Passer la saisie » pendant le match.",
+    "shareMatch": "Partager le match",
+    "shareTeam": "Partager l'équipe",
+    "teamIntro": "Envoie l'équipe et son effectif (noms et numéros) à un autre téléphone.",
+    "playIntro": "Envoie « {{name}} » à un autre téléphone (joueur, assistant).",
+    "playsIntro_one": "Envoie {{count}} système à un autre téléphone.",
+    "playsIntro_other": "Envoie les {{count}} systèmes du playbook à un autre téléphone.",
+    "errors": {
+      "NOT_JSON": "Ce fichier n'est pas un fichier CoachBoard (JSON illisible).",
+      "UNKNOWN_FORMAT": "Ce fichier n'a pas été créé par CoachBoard.",
+      "NEWER_VERSION": "Ce fichier vient d'une version plus récente de CoachBoard. Mettez l'application à jour, puis réessayez.",
+      "INVALID_FILE": "Ce fichier est incomplet ou abîmé : rien n'a été importé.",
+      "IMPORT_FAILED": "L'import a échoué : rien n'a été modifié."
+    },
+    "result": {
+      "match": "Match contre {{opponent}} reçu.",
+      "handoff": "Saisie du match contre {{opponent}} reçue.",
+      "events_one": "{{count}} nouvel événement.",
+      "events_other": "{{count}} nouveaux événements.",
+      "editable": "Vous pouvez maintenant saisir ce match sur ce téléphone.",
+      "readOnly": "Il est en lecture seule sur ce téléphone.",
+      "team_one": "Équipe « {{name}} » reçue avec {{count}} joueur.",
+      "team_other": "Équipe « {{name}} » reçue avec {{count}} joueurs.",
+      "plays_one": "{{count}} système ajouté au playbook.",
+      "plays_other": "{{count}} systèmes ajoutés au playbook.",
+      "backup": "Sauvegarde restaurée : {{teams}} équipe(s), {{matches}} match(s), {{plays}} système(s). Rien n'a été écrasé ni dupliqué.",
+      "open": {
+        "match": "Ouvrir le match",
+        "team": "Ouvrir l'équipe",
+        "plays": "Ouvrir le playbook",
+        "backup": "Voir mes équipes"
+      }
+    },
+    "qr": {
+      "codeLabel": "QR code {{n}} sur {{total}}",
+      "previous": "Code précédent",
+      "next": "Code suivant",
+      "pause": "Mettre en pause",
+      "play": "Faire défiler",
+      "sequenceHint_one": "{{count}} code.",
+      "sequenceHint_other": "{{count}} codes défilent en boucle. L'autre téléphone peut les lire dans n'importe quel ordre et indique ceux qui manquent.",
+      "singleHint": "Scannez ce code avec l'autre téléphone (Recevoir, puis Scanner des QR codes)."
+    },
+    "scan": {
+      "aim": "Visez le QR code affiché sur l'autre téléphone.",
+      "progress": "{{received}} codes lus sur {{total}}",
+      "missing": "Il manque : {{list}}",
+      "corrupt": "Les codes lus ne correspondent pas (vérification échouée). On recommence : scannez à nouveau tous les codes.",
+      "denied": "L'accès à la caméra est refusé. Autorisez-le dans les réglages du navigateur, ou utilisez l'envoi par fichier.",
+      "unavailable": "Aucune caméra utilisable ici. Utilisez l'envoi par fichier."
     }
+  },
+  "handoff": {
+    "button": "Passer la saisie",
+    "title": "Passer la saisie à un autre téléphone",
+    "step1": "Envoyez le match à l'autre téléphone, en fichier ou en QR codes.",
+    "step2": "Sur l'autre téléphone : Matchs, puis Recevoir. Il peut alors continuer la saisie.",
+    "step3": "Confirmez ici : ce téléphone passe en lecture seule pour ce match, pour éviter que deux appareils saisissent en même temps.",
+    "confirm": "L'autre téléphone a reçu le match",
+    "confirmHint": "Pour reprendre la saisie ici plus tard, l'autre téléphone devra vous renvoyer le match avec « Passer la saisie ».",
+    "readOnly": "Lecture seule : la saisie de ce match se fait sur un autre téléphone. Pour la reprendre ici, faites-vous renvoyer le match avec « Passer la saisie »."
   }
 }

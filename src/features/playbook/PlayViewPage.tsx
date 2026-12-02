@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useTranslation } from 'react-i18next';
 import type Konva from 'konva';
-import { ArrowLeft, Copy, FileDown, ImageDown, Pencil, Trash2 } from 'lucide-react';
+import { ArrowLeft, Copy, Share2, ImageDown, Pencil, Trash2 } from 'lucide-react';
 import { playRepository } from '@/db/plays';
 import { Badge } from '@/ui/components/Badge';
 import { Button } from '@/ui/components/Button';
@@ -11,7 +11,9 @@ import { Card, SectionTitle } from '@/ui/components/Card';
 import { ConfirmDialog } from '@/ui/components/ConfirmDialog';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { ListSkeleton } from '@/ui/components/Skeleton';
-import { downloadDataUrl, downloadPlays, slug } from './files';
+import { downloadDataUrl, slug } from './files';
+import { shareFileName } from '@/core/share';
+import { ShareDialog } from '@/features/share/ShareDialog';
 import { PlayAnimator } from './PlayAnimator';
 
 /** A play, animated: what the coach shows on a phone or tablet at practice. */
@@ -22,6 +24,7 @@ export function PlayViewPage() {
   const play = useLiveQuery(async () => (await playRepository.get(playId)) ?? null, [playId]);
   const stage = useRef<Konva.Stage>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [sharing, setSharing] = useState(false);
 
   const back = (
     <Link
@@ -115,10 +118,10 @@ export function PlayViewPage() {
             </Button>
             <Button
               variant="secondary"
-              icon={<FileDown className="size-5" aria-hidden />}
-              onClick={() => downloadPlays([play], `${slug(play.name)}.coachboard.json`)}
+              icon={<Share2 className="size-5" aria-hidden />}
+              onClick={() => setSharing(true)}
             >
-              {t('playbook.exportFile')}
+              {t('playbook.share')}
             </Button>
             <Button
               variant="ghost"
@@ -131,6 +134,17 @@ export function PlayViewPage() {
           </Card>
         </div>
       </div>
+      {sharing ? (
+        <ShareDialog
+          title={t('playbook.share')}
+          intro={t('share.playIntro', { name: play.name })}
+          onClose={() => setSharing(false)}
+          load={async () => ({
+            fileName: shareFileName('play', play.name),
+            json: JSON.stringify(playRepository.toFile([play])),
+          })}
+        />
+      ) : null}
       <ConfirmDialog
         open={confirmDelete}
         destructive

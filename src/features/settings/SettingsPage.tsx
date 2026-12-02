@@ -4,6 +4,7 @@ import {
   Database,
   ExternalLink,
   HardDrive,
+  Inbox,
   ShieldAlert,
   ShieldCheck,
   ShieldQuestion,
@@ -23,6 +24,7 @@ import { Card, SectionTitle } from '@/ui/components/Card';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { Segmented } from '@/ui/components/Segmented';
 import { AiSettingsCard } from './AiSettingsCard';
+import { ReceiveDialog } from '@/features/share/ReceiveDialog';
 
 const LANGUAGE_NAMES: Record<Language, string> = { en: 'English', fr: 'Français' };
 const REPO_URL = 'https://github.com/Modi-91/coachboard';
@@ -32,6 +34,7 @@ export function SettingsPage() {
   const { settings, update } = useSettings();
   const [persistence, setPersistence] = useState<PersistenceStatus | null>(null);
   const [usage, setUsage] = useState<number | null>(null);
+  const [receiving, setReceiving] = useState(false);
 
   useEffect(() => {
     void getPersistenceStatus().then(setPersistence);
@@ -125,6 +128,19 @@ export function SettingsPage() {
               </dd>
             </div>
           </dl>
+        </Card>
+
+        <Card className="flex flex-col gap-3">
+          <SectionTitle className="mb-0">{t('share.title')}</SectionTitle>
+          <p className="text-muted text-sm">{t('share.settingsIntro')}</p>
+          <Button
+            variant="secondary"
+            icon={<Inbox className="size-5" aria-hidden />}
+            onClick={() => setReceiving(true)}
+          >
+            {t('share.receive')}
+          </Button>
+          {receiving ? <ReceiveDialog onClose={() => setReceiving(false)} /> : null}
         </Card>
 
         <AiSettingsCard />
