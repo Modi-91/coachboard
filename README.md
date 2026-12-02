@@ -191,11 +191,12 @@ eval/          # model evaluation runner and results
 
 ## How this project was built
 
-CoachBoard is built with an AI coding agent ([Claude Code](https://claude.com/claude-code)), and I am transparent about it: commits written with the agent carry a `Co-authored-by: Claude` trailer. Steering an agent well is part of what this project demonstrates.
+**Why I built it.** My main goal was to learn how to work with AI agents: steering a coding agent through a real project from spec to release, and building an agent of my own into an app through an LLM API, with tools, guardrails and an evaluation. I publish it openly to share that work. The use case is real: I coach a university team and wanted live stats without paper sheets or a paid app.
+
+CoachBoard is built with an AI coding agent ([Claude Code](https://claude.com/claude-code)), and I am transparent about it: commits written with the agent carry a `Co-authored-by: Claude` trailer.
 
 **What I decided**
 
-- The need: I coach a university team and wanted live stats without paper sheets or a paid app.
 - The specification, written before any code: [docs/spec.md](docs/spec.md) (features, FIBA rules, constraints such as "no server" and "bring your own AI key", the step plan and the testing priorities).
 - The architecture and data model, proposed by the agent and approved or changed by me before each step (event log, local-first storage, pure domain core).
 - The basketball rules and their edge cases (corner threes at 6.60 m, overtime team fouls, coach and bench technicals, the "−1" correction).
