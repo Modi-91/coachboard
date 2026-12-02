@@ -1,0 +1,53 @@
+name: Release
+
+# Pushing a tag such as v1.0.0 builds the app and publishes a GitHub Release
+# with a ZIP of the static site, ready for any static host or for offline use.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish the release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Check that the tag matches package.json
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match package.json version ${version}"
+            exit 1
+          fi
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+      - name: Package the static site
+        run: |
+          name="coachboard-${GITHUB_REF_NAME}"
+          cd dist
+          zip -r -9 "../${name}.zip" .
+          cd ..
+          sha256sum "${name}.zip" > "${name}.zip.sha256"
+
+      - name: Publish the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          name="coachboard-${GITHUB_REF_NAME}"
+          gh release create "${GITHUB_REF_NAME}" "${name}.zip" "${name}.zip.sha256" \
+            --title "CoachBoard ${GITHUB_REF_NAME}" \
+            --generate-notes \
+            --verify-tag
