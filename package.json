@@ -1,7 +1,7 @@
 {
   "name": "coachboard",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Local-first PWA for basketball coaches: live game tracking, shot charts, playbook and a tool-using AI assistant (bring your own key).",
   "license": "MIT",
   "type": "module",

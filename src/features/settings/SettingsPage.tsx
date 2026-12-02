@@ -121,24 +121,26 @@ export function SettingsPage() {
 
         <BackupCard />
 
-        <Card className="flex flex-col gap-3">
-          <SectionTitle className="mb-0">{t('share.title')}</SectionTitle>
-          <p className="text-muted text-sm">{t('share.settingsIntro')}</p>
-          <Button
-            variant="secondary"
-            icon={<Inbox className="size-5" aria-hidden />}
-            onClick={() => setReceiving(true)}
-          >
-            {t('share.receive')}
-          </Button>
-          {receiving ? <ReceiveDialog onClose={() => setReceiving(false)} /> : null}
-        </Card>
+        <div className="flex flex-col gap-4">
+          <Card className="flex flex-col gap-3">
+            <SectionTitle className="mb-0">{t('share.title')}</SectionTitle>
+            <p className="text-muted text-sm">{t('share.settingsIntro')}</p>
+            <Button
+              variant="secondary"
+              icon={<Inbox className="size-5" aria-hidden />}
+              onClick={() => setReceiving(true)}
+            >
+              {t('share.receive')}
+            </Button>
+            {receiving ? <ReceiveDialog onClose={() => setReceiving(false)} /> : null}
+          </Card>
 
-        <Card className="flex flex-col gap-3">
-          <SectionTitle className="mb-0">{t('demo.title')}</SectionTitle>
-          <p className="text-muted text-sm">{t('demo.settingsIntro')}</p>
-          <DemoButton />
-        </Card>
+          <Card className="flex flex-col gap-3">
+            <SectionTitle className="mb-0">{t('demo.title')}</SectionTitle>
+            <p className="text-muted text-sm">{t('demo.settingsIntro')}</p>
+            <DemoButton />
+          </Card>
+        </div>
 
         <AiSettingsCard />
 

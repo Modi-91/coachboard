@@ -322,8 +322,14 @@ export function AssistantPage() {
       </ol>
       <div ref={endRef} />
 
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap gap-2">
+      {/* Ready-made questions stay at hand above the composer, which follows the scroll. */}
+      <div className="bg-bg/95 sticky bottom-[calc(env(safe-area-inset-bottom)+4.5rem)] z-10 -mx-1 flex flex-col gap-2 px-1 pt-2 pb-2 backdrop-blur lg:bottom-0 lg:pb-4">
+        <div
+          className={cn(
+            'flex gap-2',
+            count === 0 ? 'flex-wrap' : '-mx-1 [scrollbar-width:none] overflow-x-auto px-1 pb-0.5',
+          )}
+        >
           {useCases.map(({ id, icon }) => (
             <button
               key={id}
@@ -335,7 +341,7 @@ export function AssistantPage() {
                   : ask(t(`assistant.useCases.${id}.prompt`))
               }
               className={cn(
-                'border-border bg-surface hover:border-accent inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 text-sm font-medium transition-colors disabled:opacity-45',
+                'border-border bg-surface hover:border-accent inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-3.5 text-sm font-medium whitespace-nowrap transition-colors disabled:opacity-45',
                 id === 'player' && playerPicker && 'border-accent text-accent',
               )}
             >
@@ -363,50 +369,50 @@ export function AssistantPage() {
             })}
           </div>
         ) : null}
-      </div>
 
-      <form
-        className="bg-surface border-border sticky bottom-[calc(env(safe-area-inset-bottom)+5rem)] flex items-end gap-2 rounded-2xl border p-2 shadow-lg lg:bottom-4"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (!draft.trim() || busy) return;
-          ask(draft.trim());
-          setDraft('');
-        }}
-      >
-        <textarea
-          value={draft}
-          rows={1}
-          maxLength={2000}
-          disabled={outOfBudget}
-          aria-label={t('assistant.inputLabel')}
-          placeholder={outOfBudget ? t('assistant.budgetReached') : t('assistant.placeholder')}
-          onChange={(event) => setDraft(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' && !event.shiftKey) {
-              event.preventDefault();
-              event.currentTarget.form?.requestSubmit();
-            }
+        <form
+          className="bg-surface border-border flex items-end gap-2 rounded-2xl border p-2 shadow-lg"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!draft.trim() || busy) return;
+            ask(draft.trim());
+            setDraft('');
           }}
-          className="placeholder:text-muted/70 max-h-40 min-h-11 flex-1 resize-none bg-transparent px-2 py-2.5 focus:outline-none"
-        />
-        {busy ? (
-          <Button
-            variant="secondary"
-            icon={<Square className="size-4" aria-hidden />}
-            onClick={stop}
-          >
-            {t('assistant.stop.button')}
-          </Button>
-        ) : (
-          <Button
-            type="submit"
-            disabled={!draft.trim() || outOfBudget}
-            icon={<SendHorizontal className="size-4" aria-hidden />}
-            aria-label={t('assistant.send')}
+        >
+          <textarea
+            value={draft}
+            rows={1}
+            maxLength={2000}
+            disabled={outOfBudget}
+            aria-label={t('assistant.inputLabel')}
+            placeholder={outOfBudget ? t('assistant.budgetReached') : t('assistant.placeholder')}
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                event.currentTarget.form?.requestSubmit();
+              }
+            }}
+            className="placeholder:text-muted/70 max-h-40 min-h-11 flex-1 resize-none bg-transparent px-2 py-2.5 focus:outline-none"
           />
-        )}
-      </form>
+          {busy ? (
+            <Button
+              variant="secondary"
+              icon={<Square className="size-4" aria-hidden />}
+              onClick={stop}
+            >
+              {t('assistant.stop.button')}
+            </Button>
+          ) : (
+            <Button
+              type="submit"
+              disabled={!draft.trim() || outOfBudget}
+              icon={<SendHorizontal className="size-4" aria-hidden />}
+              aria-label={t('assistant.send')}
+            />
+          )}
+        </form>
+      </div>
       <div className="flex items-center justify-between gap-3">
         <CostLine conversation={conversation} />
       </div>
