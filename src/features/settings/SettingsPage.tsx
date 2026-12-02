@@ -22,6 +22,7 @@ import { Button } from '@/ui/components/Button';
 import { Card, SectionTitle } from '@/ui/components/Card';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { Segmented } from '@/ui/components/Segmented';
+import { AiSettingsCard } from './AiSettingsCard';
 
 const LANGUAGE_NAMES: Record<Language, string> = { en: 'English', fr: 'Français' };
 const REPO_URL = 'https://github.com/Modi-91/coachboard';
@@ -125,6 +126,8 @@ export function SettingsPage() {
             </div>
           </dl>
         </Card>
+
+        <AiSettingsCard />
 
         <Card className="lg:col-span-2">
           <SectionTitle>{t('settings.about.title')}</SectionTitle>

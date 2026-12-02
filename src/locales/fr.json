@@ -9,7 +9,8 @@
     "main": "Navigation principale",
     "skipToContent": "Aller au contenu",
     "matches": "Matchs",
-    "stats": "Stats"
+    "stats": "Stats",
+    "assistant": "Assistant"
   },
   "common": {
     "save": "Enregistrer",
@@ -409,5 +410,198 @@
     "scoreFlow": "Évolution de l'écart",
     "scoreFlowAria": "Évolution de l'écart au score pendant le match, score final {{us}} à {{them}}",
     "scoreFlowHint": "Au-dessus de 0 : nous menons. En dessous : l'adversaire mène. Un point par panier."
+  },
+  "ai": {
+    "title": "Assistant IA",
+    "intro": "L'assistant utilise votre propre compte chez un fournisseur d'IA (« apportez votre clé »). Les appels partent directement de cet appareil vers le fournisseur, sans serveur intermédiaire. Sans clé, tout le reste de l'application fonctionne.",
+    "provider": "Fournisseur",
+    "model": "Modèle",
+    "modelPlaceholder": {
+      "anthropic": "claude-opus-5-5",
+      "openai": "ex. gpt-5",
+      "compatible": "ex. mistral-large-latest",
+      "ollama": "ex. qwen3"
+    },
+    "modelHint": {
+      "anthropic": "Par défaut claude-opus-5-5. claude-haiku-5-5 coûte beaucoup moins cher.",
+      "openai": "Le nom exact du modèle, tel qu'il apparaît dans votre compte OpenAI.",
+      "compatible": "Le nom du modèle chez ce fournisseur (Mistral, Groq, OpenRouter, LM Studio…).",
+      "ollama": "Un modèle installé avec « ollama pull ». Choisissez-en un qui gère les outils."
+    },
+    "baseUrl": "URL de base",
+    "baseUrlHint": {
+      "compatible": "L'adresse de l'API, qui se termine en général par /v1.",
+      "ollama": "Par défaut http://localhost:11434/v1."
+    },
+    "corsNote": "Certains fournisseurs refusent les appels faits depuis un navigateur (blocage CORS). Le test de connexion le détecte. Dans ce cas, choisissez Claude, OpenAI ou Ollama.",
+    "key": {
+      "label": "Clé d'API",
+      "optional": "Clé d'API (si votre fournisseur en demande une)",
+      "save": "Enregistrer la clé",
+      "saved": "Clé enregistrée",
+      "delete": "Supprimer la clé",
+      "notNeeded": "Ollama n'a pas besoin de clé : il tourne sur votre ordinateur."
+    },
+    "warning": {
+      "title": "Où va votre clé ?",
+      "storage": "Elle reste uniquement sur cet appareil, dans la base de données du navigateur. Elle n'est jamais incluse dans les exports, les sauvegardes ni les journaux, et ne s'affiche plus en entier après sa saisie.",
+      "limit": "Utilisez de préférence une clé dédiée avec une limite de dépenses, réglée chez votre fournisseur.",
+      "data": "À chaque question, l'application envoie au fournisseur votre question, l'effectif et les chiffres calculés à partir de vos matchs. Rien d'autre."
+    },
+    "anonymize": {
+      "label": "Anonymiser les joueurs",
+      "hint": "Les noms ne sont jamais envoyés à l'IA : les joueurs sont désignés par leur numéro. Les noms s'affichent quand même chez vous."
+    },
+    "test": {
+      "button": "Tester la connexion",
+      "ok": "Connexion réussie : la clé et le fournisseur répondent.",
+      "modelMissing": "Mais le modèle « {{model}} » n'apparaît pas dans la liste de ce fournisseur. Vérifiez son nom."
+    },
+    "ollama": {
+      "title": "Utiliser Ollama (gratuit, en local)",
+      "sameComputer": "Cela ne fonctionne que sur l'ordinateur où tourne Ollama : le site est en HTTPS et Ollama en HTTP, donc un téléphone ne peut pas l'appeler (contenu mixte bloqué par le navigateur).",
+      "origins": "Ollama doit autoriser ce site. Lancez la commande de votre système :",
+      "restart": "Puis quittez et relancez Ollama."
+    },
+    "advanced": {
+      "title": "Réglages avancés",
+      "effort": "Effort de réflexion",
+      "efforts": {
+        "low": "Rapide",
+        "medium": "Équilibré",
+        "high": "Approfondi"
+      },
+      "toolMode": "Appel d'outils",
+      "toolModes": {
+        "auto": "Natif",
+        "text": "Mode texte"
+      },
+      "toolModeHint": "Le mode texte décrit les outils dans le message, pour les modèles qui gèrent mal les outils (certains modèles Ollama). L'application y bascule seule si le modèle refuse les outils.",
+      "maxSteps": "Étapes maximum par question",
+      "maxTokens": "Jetons maximum par conversation",
+      "priceInput": "Prix en entrée ($ par million de jetons)",
+      "priceOutput": "Prix en sortie ($ par million de jetons)",
+      "priceHint": "Facultatif : sert à estimer le coût de chaque conversation."
+    },
+    "errors": {
+      "invalid_key": "Clé refusée par {{provider}}. Vérifiez qu'elle est complète et toujours active.",
+      "cors": "Le serveur répond, mais il refuse les appels faits depuis un navigateur (blocage CORS). Ce fournisseur ne peut pas être utilisé ici : choisissez Claude, OpenAI ou Ollama.",
+      "unreachable": "Serveur injoignable. Vérifiez votre connexion internet et l'URL.",
+      "mixed_content": "Ce site est en HTTPS : il ne peut pas appeler un serveur en HTTP sur un autre appareil (contenu mixte). Utilisez une adresse en HTTPS, ou Ollama sur cet ordinateur.",
+      "rate_limit": "Trop de requêtes ou quota épuisé chez {{provider}}. Réessayez dans un moment, ou vérifiez votre crédit.",
+      "model_not_found": "Modèle introuvable chez {{provider}}. Vérifiez son nom dans les réglages.",
+      "tools_unsupported": "Ce modèle ne gère pas l'appel d'outils. Choisissez le mode texte dans les réglages avancés.",
+      "bad_request": "{{provider}} a refusé la requête : {{detail}}",
+      "server": "{{provider}} rencontre un problème ({{detail}}). Réessayez plus tard.",
+      "aborted": "Requête annulée.",
+      "unknown": "Erreur inattendue avec {{provider}}.",
+      "ollamaUnreachable": "Ollama ne répond pas. Vérifiez qu'il est lancé sur cet ordinateur et que vous utilisez l'application depuis cet ordinateur (pas depuis un téléphone).",
+      "ollamaCors": "Ollama tourne mais refuse ce site. Réglez OLLAMA_ORIGINS (commande ci-dessous), puis relancez Ollama."
+    }
+  },
+  "assistant": {
+    "title": "Assistant",
+    "name": "Assistant",
+    "intro": "Posez une question sur vos matchs, vos joueurs ou votre prochain entraînement. Chaque chiffre vient de vos statistiques et renvoie à sa source.",
+    "privacy": "Votre question, l'effectif et les chiffres nécessaires sont envoyés à votre fournisseur d'IA.",
+    "privacyAnonymized": "Noms anonymisés : seuls les numéros des joueurs sont envoyés à votre fournisseur d'IA.",
+    "noGames": "Aucun match terminé pour l'instant : l'assistant aura peu de chiffres à analyser.",
+    "noTeamTitle": "Créez d'abord une équipe",
+    "noTeamBody": "L'assistant travaille sur les matchs d'une équipe.",
+    "goTeams": "Aller aux équipes",
+    "setupTitle": "Activez l'assistant",
+    "setupBody": {
+      "key": "Ajoutez votre clé d'API dans les paramètres pour discuter avec l'assistant. Le reste de l'application fonctionne sans.",
+      "model": "Choisissez un modèle dans les paramètres de l'assistant.",
+      "baseUrl": "Indiquez l'URL de votre fournisseur compatible OpenAI dans les paramètres."
+    },
+    "goSettings": "Ouvrir les paramètres",
+    "newConversation": "Nouvelle conversation",
+    "placeholder": "Votre question…",
+    "inputLabel": "Question à l'assistant",
+    "send": "Envoyer",
+    "budgetReached": "Limite de jetons atteinte : commencez une nouvelle conversation.",
+    "thinking": "réfléchit…",
+    "working": "consulte vos statistiques…",
+    "stopped": "Arrêté.",
+    "textMode": "Ce modèle ne gère pas les outils natifs : l'assistant utilise le mode texte.",
+    "steps_one": "{{count}} outil utilisé",
+    "steps_other": "{{count}} outils utilisés",
+    "showData": "Voir les données",
+    "citation": "Source {{ref}}",
+    "unsourced": "Chiffre introuvable dans les résultats des outils",
+    "unsourcedNote_one": "{{count}} chiffre souligné n'a pas été retrouvé dans vos statistiques : vérifiez-le.",
+    "unsourcedNote_other": "{{count}} chiffres soulignés n'ont pas été retrouvés dans vos statistiques : vérifiez-les.",
+    "pickPlayer": "Choisir un joueur",
+    "stop": {
+      "button": "Arrêter",
+      "max_steps": "L'assistant a atteint le nombre maximum d'étapes. Reformulez ou augmentez la limite dans les réglages avancés.",
+      "token_budget": "Limite de jetons de la conversation atteinte. Commencez une nouvelle conversation.",
+      "refusal": "Le modèle a refusé de répondre à cette demande.",
+      "max_tokens": "La réponse a été coupée car elle était trop longue."
+    },
+    "cost": {
+      "line": "{{tokens}} jetons · coût estimé {{cost}}",
+      "unknown": "inconnu",
+      "detail": "Entrée : {{input}} jetons · sortie : {{output}} jetons"
+    },
+    "useCases": {
+      "lastGame": {
+        "label": "Bilan du dernier match",
+        "prompt": "Fais le bilan de notre dernier match : ce qui a marché, ce qui n'a pas marché, et les priorités."
+      },
+      "season": {
+        "label": "Bilan de la saison",
+        "prompt": "Fais le bilan de notre saison jusqu'ici : résultats, tirs, fautes et tendances."
+      },
+      "player": {
+        "label": "Points faibles d'un joueur",
+        "prompt": "Quels sont les points faibles de {{player}} ? Compare avec l'équipe et propose des axes de travail."
+      },
+      "system": {
+        "label": "Quel système travailler cette semaine ?",
+        "prompt": "Quel système devrions-nous travailler cette semaine, au vu de nos statistiques ?"
+      },
+      "practice": {
+        "label": "Prépare l'entraînement de jeudi",
+        "prompt": "Prépare l'entraînement de jeudi (90 minutes) à partir de nos statistiques."
+      }
+    },
+    "tools": {
+      "list_matches": "Liste des matchs",
+      "get_match_summary": "Résumé d'un match",
+      "get_team_stats": "Statistiques de l'équipe",
+      "get_player_stats": "Statistiques d'un joueur",
+      "get_shot_chart_by_zone": "Tirs par zone",
+      "get_foul_report": "Rapport de fautes",
+      "compare_periods": "Comparaison des périodes",
+      "draft_training_plan": "Brouillon d'entraînement"
+    },
+    "summary": {
+      "list_matches": "{{count}} match(s) listé(s)",
+      "get_match_summary": "Contre {{opponent}} : {{us}}-{{them}}",
+      "get_team_stats": "{{games}} match(s) : {{won}} V, {{lost}} D",
+      "get_player_stats": "{{player}} sur {{games}} match(s)",
+      "get_shot_chart_by_zone": "{{shots}} tirs répartis par zone",
+      "get_foul_report": "{{fouls}} fautes analysées",
+      "compare_periods": "{{periods}} périodes comparées",
+      "draft_training_plan": "« {{title}} », {{minutes}} min, en attente de votre accord"
+    },
+    "plan": {
+      "draftTitle": "Proposition d'entraînement",
+      "notSaved": "Non enregistré",
+      "saved": "Enregistré",
+      "save": "Enregistrer ce plan",
+      "dismiss": "Ignorer",
+      "saveError": "Impossible d'enregistrer ce plan (données invalides).",
+      "savedTitle": "Plans d'entraînement enregistrés",
+      "delete": "Supprimer",
+      "deleteTitle": "Supprimer ce plan ?",
+      "deleteBody": "Le plan « {{title}} » sera supprimé de cet appareil.",
+      "minutes_one": "{{count}} minute",
+      "minutes_other": "{{count}} minutes",
+      "minutesShort_one": "{{count}} min",
+      "minutesShort_other": "{{count}} min"
+    }
   }
 }

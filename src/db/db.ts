@@ -1,6 +1,7 @@
 import Dexie, { type EntityTable } from 'dexie';
 import type { Match, MatchEvent } from '@/core/schemas/match';
 import type { Player, Team } from '@/core/schemas/team';
+import type { TrainingPlan } from '@/core/schemas/training';
 
 /** Key-value records for device settings (one row per key). */
 export interface SettingRow {
@@ -14,6 +15,12 @@ export class CoachBoardDB extends Dexie {
   settings!: EntityTable<SettingRow, 'key'>;
   matches!: EntityTable<Match, 'id'>;
   events!: EntityTable<MatchEvent, 'id'>;
+  /**
+   * Device secrets (AI keys). Kept apart from everything else on purpose: backups and
+   * exports never read this table.
+   */
+  secrets!: EntityTable<SettingRow, 'key'>;
+  trainingPlans!: EntityTable<TrainingPlan, 'id'>;
 
   constructor(name = 'coachboard') {
     super(name);
@@ -26,6 +33,10 @@ export class CoachBoardDB extends Dexie {
     this.version(2).stores({
       matches: 'id, teamId, date, status',
       events: 'id, matchId, [matchId+seq]',
+    });
+    this.version(3).stores({
+      secrets: 'key',
+      trainingPlans: 'id, teamId, date',
     });
   }
 }

@@ -9,7 +9,8 @@
     "main": "Main navigation",
     "skipToContent": "Skip to content",
     "matches": "Games",
-    "stats": "Stats"
+    "stats": "Stats",
+    "assistant": "Assistant"
   },
   "common": {
     "save": "Save",
@@ -409,5 +410,198 @@
     "scoreFlow": "Score margin",
     "scoreFlowAria": "Score margin during the game, final score {{us}} to {{them}}",
     "scoreFlowHint": "Above 0: we lead. Below: the opponent leads. One point per basket."
+  },
+  "ai": {
+    "title": "AI assistant",
+    "intro": "The assistant uses your own account with an AI provider (\"bring your own key\"). Calls go straight from this device to the provider, with no server in between. Without a key, everything else in the app works.",
+    "provider": "Provider",
+    "model": "Model",
+    "modelPlaceholder": {
+      "anthropic": "claude-opus-5-5",
+      "openai": "e.g. gpt-5",
+      "compatible": "e.g. mistral-large-latest",
+      "ollama": "e.g. qwen3"
+    },
+    "modelHint": {
+      "anthropic": "Default: claude-opus-5-5. claude-haiku-5-5 costs much less.",
+      "openai": "The exact model name, as shown in your OpenAI account.",
+      "compatible": "The model name at this provider (Mistral, Groq, OpenRouter, LM Studio...).",
+      "ollama": "A model installed with \"ollama pull\". Pick one that supports tools."
+    },
+    "baseUrl": "Base URL",
+    "baseUrlHint": {
+      "compatible": "The API address, usually ending with /v1.",
+      "ollama": "Default: http://localhost:11434/v1."
+    },
+    "corsNote": "Some providers refuse calls made from a browser (CORS block). The connection test detects it. If so, choose Claude, OpenAI or Ollama.",
+    "key": {
+      "label": "API key",
+      "optional": "API key (if your provider needs one)",
+      "save": "Save key",
+      "saved": "Key saved",
+      "delete": "Delete key",
+      "notNeeded": "Ollama needs no key: it runs on your computer."
+    },
+    "warning": {
+      "title": "Where does your key go?",
+      "storage": "It stays only on this device, in the browser's database. It is never included in exports, backups or logs, and is never shown in full again after you type it.",
+      "limit": "Preferably use a dedicated key with a spending limit, set at your provider.",
+      "data": "With each question, the app sends the provider your question, the roster and the figures computed from your games. Nothing else."
+    },
+    "anonymize": {
+      "label": "Anonymize players",
+      "hint": "Names are never sent to the AI: players are referred to by their jersey number. You still see the names on your side."
+    },
+    "test": {
+      "button": "Test connection",
+      "ok": "Connection successful: the key and the provider answer.",
+      "modelMissing": "But the model \"{{model}}\" is not in this provider's list. Check its name."
+    },
+    "ollama": {
+      "title": "Using Ollama (free, local)",
+      "sameComputer": "This only works on the computer where Ollama runs: the site is served over HTTPS and Ollama over HTTP, so a phone cannot call it (the browser blocks mixed content).",
+      "origins": "Ollama must allow this site. Run the command for your system:",
+      "restart": "Then quit and restart Ollama."
+    },
+    "advanced": {
+      "title": "Advanced settings",
+      "effort": "Thinking effort",
+      "efforts": {
+        "low": "Fast",
+        "medium": "Balanced",
+        "high": "Thorough"
+      },
+      "toolMode": "Tool calling",
+      "toolModes": {
+        "auto": "Native",
+        "text": "Text mode"
+      },
+      "toolModeHint": "Text mode describes the tools in the message, for models that handle tools badly (some Ollama models). The app switches to it on its own if the model refuses tools.",
+      "maxSteps": "Maximum steps per question",
+      "maxTokens": "Maximum tokens per conversation",
+      "priceInput": "Input price ($ per million tokens)",
+      "priceOutput": "Output price ($ per million tokens)",
+      "priceHint": "Optional: used to estimate the cost of each conversation."
+    },
+    "errors": {
+      "invalid_key": "Key rejected by {{provider}}. Check that it is complete and still active.",
+      "cors": "The server answers, but it refuses calls made from a browser (CORS block). This provider cannot be used here: choose Claude, OpenAI or Ollama.",
+      "unreachable": "Server unreachable. Check your internet connection and the URL.",
+      "mixed_content": "This site uses HTTPS: it cannot call an HTTP server on another device (mixed content). Use an HTTPS address, or Ollama on this computer.",
+      "rate_limit": "Too many requests or quota exhausted at {{provider}}. Try again in a moment, or check your credit.",
+      "model_not_found": "Model not found at {{provider}}. Check its name in the settings.",
+      "tools_unsupported": "This model does not support tool calling. Choose text mode in the advanced settings.",
+      "bad_request": "{{provider}} rejected the request: {{detail}}",
+      "server": "{{provider}} has a problem ({{detail}}). Try again later.",
+      "aborted": "Request cancelled.",
+      "unknown": "Unexpected error with {{provider}}.",
+      "ollamaUnreachable": "Ollama does not answer. Check that it is running on this computer and that you use the app from this computer (not from a phone).",
+      "ollamaCors": "Ollama is running but refuses this site. Set OLLAMA_ORIGINS (command below), then restart Ollama."
+    }
+  },
+  "assistant": {
+    "title": "Assistant",
+    "name": "Assistant",
+    "intro": "Ask about your games, your players or your next practice. Every figure comes from your statistics and links to its source.",
+    "privacy": "Your question, the roster and the figures needed are sent to your AI provider.",
+    "privacyAnonymized": "Names anonymized: only jersey numbers are sent to your AI provider.",
+    "noGames": "No completed game yet: the assistant will have few figures to analyze.",
+    "noTeamTitle": "Create a team first",
+    "noTeamBody": "The assistant works on a team's games.",
+    "goTeams": "Go to teams",
+    "setupTitle": "Turn on the assistant",
+    "setupBody": {
+      "key": "Add your API key in the settings to talk with the assistant. The rest of the app works without it.",
+      "model": "Choose a model in the assistant settings.",
+      "baseUrl": "Enter the URL of your OpenAI-compatible provider in the settings."
+    },
+    "goSettings": "Open settings",
+    "newConversation": "New conversation",
+    "placeholder": "Your question…",
+    "inputLabel": "Question for the assistant",
+    "send": "Send",
+    "budgetReached": "Token limit reached: start a new conversation.",
+    "thinking": "thinking…",
+    "working": "checking your statistics…",
+    "stopped": "Stopped.",
+    "textMode": "This model has no native tool support: the assistant uses text mode.",
+    "steps_one": "{{count}} tool used",
+    "steps_other": "{{count}} tools used",
+    "showData": "Show data",
+    "citation": "Source {{ref}}",
+    "unsourced": "Figure not found in the tool results",
+    "unsourcedNote_one": "{{count}} underlined figure was not found in your statistics: check it.",
+    "unsourcedNote_other": "{{count}} underlined figures were not found in your statistics: check them.",
+    "pickPlayer": "Choose a player",
+    "stop": {
+      "button": "Stop",
+      "max_steps": "The assistant reached the maximum number of steps. Rephrase, or raise the limit in the advanced settings.",
+      "token_budget": "Token limit of the conversation reached. Start a new conversation.",
+      "refusal": "The model declined to answer this request.",
+      "max_tokens": "The answer was cut because it was too long."
+    },
+    "cost": {
+      "line": "{{tokens}} tokens · estimated cost {{cost}}",
+      "unknown": "unknown",
+      "detail": "Input: {{input}} tokens · output: {{output}} tokens"
+    },
+    "useCases": {
+      "lastGame": {
+        "label": "Last game review",
+        "prompt": "Review our last game: what worked, what did not, and the priorities."
+      },
+      "season": {
+        "label": "Season review",
+        "prompt": "Review our season so far: results, shooting, fouls and trends."
+      },
+      "player": {
+        "label": "A player's weak points",
+        "prompt": "What are the weak points of {{player}}? Compare with the team and suggest what to work on."
+      },
+      "system": {
+        "label": "Which system to work on this week?",
+        "prompt": "Which system should we work on this week, given our statistics?"
+      },
+      "practice": {
+        "label": "Plan Thursday's practice",
+        "prompt": "Plan Thursday's practice (90 minutes) based on our statistics."
+      }
+    },
+    "tools": {
+      "list_matches": "Game list",
+      "get_match_summary": "Game summary",
+      "get_team_stats": "Team statistics",
+      "get_player_stats": "Player statistics",
+      "get_shot_chart_by_zone": "Shots by zone",
+      "get_foul_report": "Foul report",
+      "compare_periods": "Period comparison",
+      "draft_training_plan": "Practice draft"
+    },
+    "summary": {
+      "list_matches": "{{count}} game(s) listed",
+      "get_match_summary": "Against {{opponent}}: {{us}}-{{them}}",
+      "get_team_stats": "{{games}} game(s): {{won}} W, {{lost}} L",
+      "get_player_stats": "{{player}} over {{games}} game(s)",
+      "get_shot_chart_by_zone": "{{shots}} shots by zone",
+      "get_foul_report": "{{fouls}} fouls analyzed",
+      "compare_periods": "{{periods}} periods compared",
+      "draft_training_plan": "\"{{title}}\", {{minutes}} min, waiting for your approval"
+    },
+    "plan": {
+      "draftTitle": "Practice proposal",
+      "notSaved": "Not saved",
+      "saved": "Saved",
+      "save": "Save this plan",
+      "dismiss": "Dismiss",
+      "saveError": "This plan could not be saved (invalid data).",
+      "savedTitle": "Saved practice plans",
+      "delete": "Delete",
+      "deleteTitle": "Delete this plan?",
+      "deleteBody": "The plan \"{{title}}\" will be deleted from this device.",
+      "minutes_one": "{{count}} minute",
+      "minutes_other": "{{count}} minutes",
+      "minutesShort_one": "{{count}} min",
+      "minutesShort_other": "{{count}} min"
+    }
   }
 }
