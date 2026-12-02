@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useTranslation } from 'react-i18next';
-import { CalendarPlus, ChevronRight, Trophy, Users } from 'lucide-react';
+import { useState } from 'react';
+import { CalendarPlus, ChevronRight, Inbox, Trophy, Users } from 'lucide-react';
 import { replay } from '@/core/match/replay';
 import { db } from '@/db/db';
 import { matchRepository } from '@/db/matches';
@@ -12,10 +13,12 @@ import { Button } from '@/ui/components/Button';
 import { EmptyState } from '@/ui/components/EmptyState';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { ListSkeleton } from '@/ui/components/Skeleton';
+import { ReceiveDialog } from '@/features/share/ReceiveDialog';
 
 const statusTone = { live: 'accent', finished: 'warning', validated: 'neutral' } as const;
 
 export function MatchesPage() {
+  const [receiving, setReceiving] = useState(false);
   const { t, i18n } = useTranslation();
   const data = useLiveQuery(async () => {
     const [teamCount, matches] = await Promise.all([
@@ -36,15 +39,25 @@ export function MatchesPage() {
       <PageHeader
         title={t('matches.title')}
         actions={
-          data && data.teamCount > 0 && data.rows.length > 0 ? (
-            <Link to="/matches/new">
-              <Button tabIndex={-1} icon={<CalendarPlus className="size-5" aria-hidden />}>
-                {t('matches.new')}
-              </Button>
-            </Link>
-          ) : null
+          <>
+            <Button
+              variant="secondary"
+              icon={<Inbox className="size-5" aria-hidden />}
+              onClick={() => setReceiving(true)}
+            >
+              {t('share.receive')}
+            </Button>
+            {data && data.teamCount > 0 && data.rows.length > 0 ? (
+              <Link to="/matches/new">
+                <Button tabIndex={-1} icon={<CalendarPlus className="size-5" aria-hidden />}>
+                  {t('matches.new')}
+                </Button>
+              </Link>
+            ) : null}
+          </>
         }
       />
+      {receiving ? <ReceiveDialog onClose={() => setReceiving(false)} /> : null}
       {data === undefined ? (
         <ListSkeleton />
       ) : data.teamCount === 0 ? (

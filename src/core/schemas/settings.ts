@@ -16,6 +16,7 @@ export const appSettingsSchema = z.object({
   deviceId: z.uuid(),
   installBannerDismissedAt: z.iso.datetime().nullable().default(null),
   lastBackupAt: z.iso.datetime().nullable().default(null),
+  backupReminderSnoozedUntil: z.iso.datetime().nullable().default(null),
 });
 
 export type AppSettings = z.infer<typeof appSettingsSchema>;

@@ -4,6 +4,7 @@ import {
   Database,
   ExternalLink,
   HardDrive,
+  Inbox,
   ShieldAlert,
   ShieldCheck,
   ShieldQuestion,
@@ -16,13 +17,15 @@ import {
   requestPersistence,
   type PersistenceStatus,
 } from '@/db/persistence';
-import { formatBytes, formatDate } from '@/i18n/format';
+import { formatBytes } from '@/i18n/format';
 import { Badge } from '@/ui/components/Badge';
 import { Button } from '@/ui/components/Button';
 import { Card, SectionTitle } from '@/ui/components/Card';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { Segmented } from '@/ui/components/Segmented';
 import { AiSettingsCard } from './AiSettingsCard';
+import { BackupCard } from '@/features/backup/BackupCard';
+import { ReceiveDialog } from '@/features/share/ReceiveDialog';
 
 const LANGUAGE_NAMES: Record<Language, string> = { en: 'English', fr: 'Français' };
 const REPO_URL = 'https://github.com/Modi-91/coachboard';
@@ -32,6 +35,7 @@ export function SettingsPage() {
   const { settings, update } = useSettings();
   const [persistence, setPersistence] = useState<PersistenceStatus | null>(null);
   const [usage, setUsage] = useState<number | null>(null);
+  const [receiving, setReceiving] = useState(false);
 
   useEffect(() => {
     void getPersistenceStatus().then(setPersistence);
@@ -111,20 +115,22 @@ export function SettingsPage() {
                 {t('settings.storage.usage', { used: formatBytes(usage, i18n.language) })}
               </div>
             ) : null}
-            <div>
-              <dt className="font-medium">{t('settings.storage.lastBackup')}</dt>
-              <dd className="text-muted mt-1 text-sm">
-                {settings.lastBackupAt
-                  ? formatDate(settings.lastBackupAt, i18n.language, {
-                      dateStyle: 'long',
-                      timeStyle: 'short',
-                    })
-                  : t('settings.storage.never')}
-                {' · '}
-                {t('settings.storage.backupComingSoon')}
-              </dd>
-            </div>
           </dl>
+        </Card>
+
+        <BackupCard />
+
+        <Card className="flex flex-col gap-3">
+          <SectionTitle className="mb-0">{t('share.title')}</SectionTitle>
+          <p className="text-muted text-sm">{t('share.settingsIntro')}</p>
+          <Button
+            variant="secondary"
+            icon={<Inbox className="size-5" aria-hidden />}
+            onClick={() => setReceiving(true)}
+          >
+            {t('share.receive')}
+          </Button>
+          {receiving ? <ReceiveDialog onClose={() => setReceiving(false)} /> : null}
         </Card>
 
         <AiSettingsCard />

@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useTranslation } from 'react-i18next';
 import {
+  Share2,
   AlertTriangle,
   ArrowLeft,
   CalendarPlus,
@@ -14,6 +15,9 @@ import {
 import { displayName, duplicateJerseys, sortRoster } from '@/core/roster';
 import type { Player } from '@/core/schemas/team';
 import { teamRepository } from '@/db/teams';
+import { shareRepository } from '@/db/share';
+import { shareFileName } from '@/core/share';
+import { ShareDialog } from '@/features/share/ShareDialog';
 import { errorKey } from '@/i18n';
 import { JerseyChip } from '@/ui/components/Badge';
 import { Button, IconButton } from '@/ui/components/Button';
@@ -42,6 +46,7 @@ export function TeamDetailPage() {
 
   const [editingTeam, setEditingTeam] = useState(false);
   const [deletingTeam, setDeletingTeam] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const [playerDialog, setPlayerDialog] = useState<PlayerDialog>(null);
   const [removing, setRemoving] = useState<Player | null>(null);
 
@@ -86,6 +91,9 @@ export function TeamDetailPage() {
                 </Button>
               </Link>
             ) : null}
+            <IconButton label={t('share.shareTeam')} onClick={() => setSharing(true)}>
+              <Share2 className="size-5" aria-hidden />
+            </IconButton>
             <IconButton label={t('teams.edit')} onClick={() => setEditingTeam(true)}>
               <Pencil className="size-5" aria-hidden />
             </IconButton>
@@ -99,6 +107,18 @@ export function TeamDetailPage() {
           </>
         }
       />
+
+      {sharing ? (
+        <ShareDialog
+          title={t('share.shareTeam')}
+          intro={t('share.teamIntro')}
+          onClose={() => setSharing(false)}
+          load={async () => ({
+            fileName: shareFileName('team', team.name),
+            json: JSON.stringify(await shareRepository.exportTeam(team.id)),
+          })}
+        />
+      ) : null}
 
       <Card>
         <div className="mb-3 flex items-center justify-between gap-3">
