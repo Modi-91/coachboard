@@ -1,0 +1,72 @@
+import { expect, test } from '@playwright/test';
+import { createTeam, score, start, tapCourt } from './helpers';
+
+test('records a whole game live on a phone', async ({ page }) => {
+  await start(page);
+  await createTeam(page, 'Owls', [
+    ['Alex', 'Morel', '7'],
+    ['Sam', 'Diallo', '12'],
+    ['Noah', 'Petit', '4'],
+    ['Liam', 'Roux', '9'],
+    ['Jade', 'Faure', '15'],
+  ]);
+
+  await page.getByRole('button', { name: 'New game' }).click();
+  await page.getByLabel('Opponent').fill('Paris Tech');
+  await page.getByRole('button', { name: 'Select all' }).click();
+  await page.getByRole('button', { name: 'Start the game' }).click();
+  await expect(page.getByText('Tap the court where the shot was taken')).toBeVisible();
+
+  // Corner three (6.60 m line): 3 points for #7.
+  await tapCourt(page, 7.1, 0.9);
+  await page.getByRole('button', { name: /^#7 / }).click();
+  await expect(page.getByText('Shot · 3 pts')).toBeVisible();
+  await page.getByRole('button', { name: 'Made', exact: true }).click();
+  await expect.poll(() => score(page)).toEqual([3, 0]);
+
+  // Layup missed by #12.
+  await tapCourt(page, 0, 2.2);
+  await page.getByRole('button', { name: /^#12 / }).click();
+  await expect(page.getByText('Shot · 2 pts')).toBeVisible();
+  await page.getByRole('button', { name: 'Missed', exact: true }).click();
+  await expect.poll(() => score(page)).toEqual([3, 0]);
+
+  // Two free throws, one made, by #4.
+  await page.getByRole('button', { name: 'Free throw' }).click();
+  await page.getByRole('button', { name: /^#4 / }).click();
+  await page.getByRole('button', { name: /2 free throws/ }).click();
+  await page.getByRole('button', { name: '1 of 2' }).click();
+  await expect.poll(() => score(page)).toEqual([4, 0]);
+
+  // Opponent scores a three, then the bench corrects it to a two with −1.
+  await page.getByRole('button', { name: 'Opponent +3' }).click();
+  await expect.poll(() => score(page)).toEqual([4, 3]);
+  await page.getByRole('button', { name: '−1' }).click();
+  await page.getByRole('button', { name: 'Point', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Paris Tech' }).click();
+  await expect.poll(() => score(page)).toEqual([4, 2]);
+
+  // A foul, then "Undo" cancels it; a second foul stays.
+  for (let i = 0; i < 2; i += 1) {
+    await page.getByRole('button', { name: 'Foul', exact: true }).click();
+    await page.getByRole('button', { name: /^#9 / }).click();
+    await page.getByRole('button', { name: 'Personal' }).click();
+  }
+  await page.locator('#main').getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('region', { name: 'Final' })).toContainText(/1\s*Team fouls\s*0/);
+
+  // Through the four quarters, then end the game.
+  for (const period of ['Q2', 'Q3', 'Q4']) {
+    await page.getByRole('button', { name: 'Next period' }).click();
+    await expect(page.getByRole('region', { name: 'Final' })).toContainText(period);
+  }
+  await page.locator('#main').getByRole('button', { name: 'End game' }).last().click();
+
+  await expect(page.getByText('Win')).toBeVisible();
+  await expect(page.getByRole('row', { name: '7 Morel 3 0/0 1/1 0/0 0' })).toBeVisible();
+  await expect(page.getByRole('row', { name: '4 Petit 1 0/0 0/0 1/2 0' })).toBeVisible();
+  await page.getByRole('button', { name: 'Validate the game' }).click();
+  await expect(page.locator('#main').getByText('Game validated', { exact: true })).toBeVisible();
+  // A validated game that is not backed up yet asks for a backup.
+  await expect(page.getByText('Game validated: remember to back up.')).toBeVisible();
+});
