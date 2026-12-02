@@ -88,9 +88,6 @@
       "unsupported": "Not supported by this browser. Make regular backups.",
       "request": "Request persistent storage",
       "usage": "{{used}} used",
-      "lastBackup": "Last backup",
-      "never": "Never",
-      "backupComingSoon": "Full backup and restore arrive in a later version.",
       "badge": {
         "granted": "On",
         "not-granted": "Off",
@@ -812,5 +809,31 @@
     "confirm": "The other phone received the game",
     "confirmHint": "To record here again later, the other phone must send the game back with \"Hand over\".",
     "readOnly": "Read-only: this game is being recorded on another phone. To record here again, have the game handed back with \"Hand over\"."
+  },
+  "backup": {
+    "title": "Backup",
+    "last": "Last backup",
+    "never": "Never",
+    "intro": "All your data lives on this phone. A full backup (teams, games, playbook, practice plans) fits in one file to keep in Files, iCloud Drive, Google Drive or email. Your API key is never included.",
+    "save": "Back up now",
+    "restore": "Restore a backup",
+    "done": {
+      "shared": "Backup sent.",
+      "downloaded": "Backup saved to your downloads."
+    },
+    "wipe": "Erase all data on this device",
+    "wipeHint": "Deletes teams, games, playbook, settings and API key from this phone. Back up first if you want to keep them.",
+    "wipeTitle": "Erase everything?",
+    "wipeBody": "All CoachBoard data on this device will be permanently deleted, API key included. This cannot be undone.",
+    "wipeConfirm": "Erase everything",
+    "reminder": {
+      "label": "Backup reminder",
+      "never": "You have never backed up your data.",
+      "old_one": "Your last backup is from yesterday.",
+      "old_other": "Your last backup is {{count}} days old.",
+      "afterMatch": "Game validated: remember to back up.",
+      "why": "Everything is stored on this phone. A backup file protects you if it is lost, broken or wiped by the browser.",
+      "later": "Later"
+    }
   }
 }

@@ -4,6 +4,7 @@ import { BarChart3, BookOpen, Settings, Sparkles, Trophy, Users } from 'lucide-r
 import type { ReactNode } from 'react';
 import { cn } from '@/ui/cn';
 import { InstallBanner } from '@/pwa/InstallBanner';
+import { BackupReminder } from '@/features/backup/BackupReminder';
 import { Logo } from '@/ui/components/Logo';
 
 interface NavItem {
@@ -81,6 +82,7 @@ export function AppShell() {
           className="safe-top mx-auto w-full max-w-5xl flex-1 px-4 pt-4 pb-28 sm:px-6 lg:pt-8 lg:pb-10"
         >
           <InstallBanner />
+          <BackupReminder />
           <Outlet />
         </main>
 

@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { ArrowLeft, CheckCircle2, Flag, Lock, Play, Share2 } from 'lucide-react';
 import { shareFileName } from '@/core/share';
 import { shareRepository } from '@/db/share';
+import { useSettings } from '@/app/settings-context';
+import { BackupReminder } from '@/features/backup/BackupReminder';
 import { ShareDialog } from '@/features/share/ShareDialog';
 import { endMatchCommand, undoLastCommand } from '@/core/match/commands';
 import { matchRepository } from '@/db/matches';
@@ -27,6 +29,7 @@ export function MatchSummaryPage() {
   const data = useMatch(matchId);
   const { t, i18n } = useTranslation();
   const toast = useToast();
+  const { settings } = useSettings();
   const [sharing, setSharing] = useState(false);
   if (data === undefined) return <ListSkeleton rows={4} />;
   if (data === null) return <p className="text-muted">{t('errors.MATCH_NOT_FOUND')}</p>;
@@ -195,6 +198,11 @@ export function MatchSummaryPage() {
           </p>
         ) : null}
       </Card>
+
+      {match.status === 'validated' &&
+      (!settings.lastBackupAt || settings.lastBackupAt < match.updatedAt) ? (
+        <BackupReminder force />
+      ) : null}
 
       <Button
         variant="secondary"

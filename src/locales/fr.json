@@ -88,9 +88,6 @@
       "unsupported": "Non pris en charge par ce navigateur. Faites des sauvegardes régulières.",
       "request": "Demander le stockage persistant",
       "usage": "{{used}} utilisés",
-      "lastBackup": "Dernière sauvegarde",
-      "never": "Jamais",
-      "backupComingSoon": "La sauvegarde complète et la restauration arrivent dans une prochaine version.",
       "badge": {
         "granted": "Activé",
         "not-granted": "Désactivé",
@@ -812,5 +809,31 @@
     "confirm": "L'autre téléphone a reçu le match",
     "confirmHint": "Pour reprendre la saisie ici plus tard, l'autre téléphone devra vous renvoyer le match avec « Passer la saisie ».",
     "readOnly": "Lecture seule : la saisie de ce match se fait sur un autre téléphone. Pour la reprendre ici, faites-vous renvoyer le match avec « Passer la saisie »."
+  },
+  "backup": {
+    "title": "Sauvegarde",
+    "last": "Dernière sauvegarde",
+    "never": "Jamais",
+    "intro": "Toutes vos données sont sur ce téléphone. Une sauvegarde complète (équipes, matchs, playbook, plans d'entraînement) tient dans un seul fichier, à garder dans Fichiers, iCloud Drive, Google Drive ou par e-mail. Votre clé d'API n'y est jamais incluse.",
+    "save": "Sauvegarder maintenant",
+    "restore": "Restaurer une sauvegarde",
+    "done": {
+      "shared": "Sauvegarde envoyée.",
+      "downloaded": "Sauvegarde enregistrée dans vos téléchargements."
+    },
+    "wipe": "Effacer toutes les données de cet appareil",
+    "wipeHint": "Supprime équipes, matchs, playbook, réglages et clé d'API de ce téléphone. Faites d'abord une sauvegarde si vous voulez les garder.",
+    "wipeTitle": "Tout effacer ?",
+    "wipeBody": "Toutes les données CoachBoard de cet appareil seront supprimées définitivement, clé d'API comprise. Cette action est irréversible.",
+    "wipeConfirm": "Tout effacer",
+    "reminder": {
+      "label": "Rappel de sauvegarde",
+      "never": "Vous n'avez encore jamais sauvegardé vos données.",
+      "old_one": "Votre dernière sauvegarde date d'hier.",
+      "old_other": "Votre dernière sauvegarde date de {{count}} jours.",
+      "afterMatch": "Match validé : pensez à sauvegarder.",
+      "why": "Tout est stocké sur ce téléphone. Un fichier de sauvegarde vous protège en cas de perte, de casse ou d'effacement par le navigateur.",
+      "later": "Plus tard"
+    }
   }
 }
