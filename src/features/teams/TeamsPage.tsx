@@ -11,6 +11,7 @@ import { EmptyState } from '@/ui/components/EmptyState';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { ListSkeleton } from '@/ui/components/Skeleton';
 import { useToast } from '@/ui/toast';
+import { DemoButton } from '@/features/demo/DemoButton';
 import { TeamFormDialog } from './TeamFormDialog';
 
 export function TeamsPage() {
@@ -54,13 +55,17 @@ export function TeamsPage() {
           title={t('teams.emptyTitle')}
           body={t('teams.emptyBody')}
           action={
-            <Button
-              size="lg"
-              icon={<Plus className="size-5" aria-hidden />}
-              onClick={() => setCreating(true)}
-            >
-              {t('teams.createFirst')}
-            </Button>
+            <div className="flex flex-col items-center gap-3">
+              <Button
+                size="lg"
+                icon={<Plus className="size-5" aria-hidden />}
+                onClick={() => setCreating(true)}
+              >
+                {t('teams.createFirst')}
+              </Button>
+              <DemoButton />
+              <p className="text-muted max-w-xs text-center text-xs">{t('demo.hint')}</p>
+            </div>
           }
         />
       ) : (

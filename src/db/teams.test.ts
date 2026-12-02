@@ -64,4 +64,58 @@ describe('team repository', () => {
       repo.addPlayer(team.id, { firstName: 'A', lastName: 'B', usualJersey: '07' }),
     ).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
   });
+
+  it("erases a player's name from past games on request (GDPR), keeping the stats", async () => {
+    const team = await repo.createTeam({ name: 'Lions' });
+    const lea = await repo.addPlayer(team.id, {
+      firstName: 'Léa',
+      lastName: 'Morel',
+      usualJersey: '7',
+    });
+    const sam = await repo.addPlayer(team.id, {
+      firstName: 'Sam',
+      lastName: 'Diallo',
+      usualJersey: '9',
+    });
+    const stamp = new Date().toISOString();
+    const sheet = [lea, sam].map((p) => ({
+      playerId: p.id,
+      jersey: p.usualJersey,
+      firstName: p.firstName,
+      lastName: p.lastName,
+    }));
+    const match = {
+      schemaVersion: 1 as const,
+      id: crypto.randomUUID(),
+      teamId: team.id,
+      teamName: team.name,
+      date: '2026-11-26',
+      opponent: 'Hawks',
+      competition: '',
+      venue: 'home' as const,
+      format: 'quarters' as const,
+      players: sheet,
+      rules: { personalFoulLimit: 5, warnAt: 4, teamFoulLimit: 4, overtimeMinutes: 5 },
+      status: 'validated' as const,
+      editorDeviceId: crypto.randomUUID(),
+      createdAt: stamp,
+      updatedAt: stamp,
+    };
+    await db.matches.add(match);
+
+    // Without erase: the game sheet keeps the name.
+    await repo.deletePlayer(sam.id);
+    expect((await db.matches.get(match.id))!.players[1]!.firstName).toBe('Sam');
+
+    await repo.deletePlayer(lea.id, { firstName: 'Former', lastName: 'player' });
+    const players = (await db.matches.get(match.id))!.players;
+    expect(players[0]).toEqual({
+      playerId: lea.id,
+      jersey: '7',
+      firstName: 'Former',
+      lastName: 'player',
+    });
+    expect(JSON.stringify(await db.matches.toArray())).not.toContain('Léa');
+    expect(await repo.listPlayers(team.id)).toHaveLength(0);
+  });
 });

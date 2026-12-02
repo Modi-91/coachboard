@@ -107,17 +107,24 @@ export function MatchesPage() {
                         day: 'numeric',
                         month: 'short',
                       })}
+                      {data.teamCount > 1 ? ` · ${match.teamName}` : ''}
                       {match.competition ? ` · ${match.competition}` : ''}
                     </p>
-                    <p className="truncate font-semibold">
-                      {match.teamName} {match.venue === 'home' ? t('matches.vs') : t('matches.at')}{' '}
+                    {/* The opponent first: the team is the same on most games of a coach. */}
+                    <p className="truncate text-lg font-semibold">
+                      <span className="text-muted text-base font-medium">
+                        {match.venue === 'home' ? t('matches.vs') : t('matches.at')}
+                      </span>{' '}
                       {match.opponent}
                     </p>
-                    <div className="mt-1">
-                      <Badge tone={statusTone[match.status]}>
-                        {t(`matches.status.${match.status}`)}
-                      </Badge>
-                    </div>
+                    {/* Validated is the normal end state: only live and unchecked games stand out. */}
+                    {match.status !== 'validated' ? (
+                      <div className="mt-1">
+                        <Badge tone={statusTone[match.status]}>
+                          {t(`matches.status.${match.status}`)}
+                        </Badge>
+                      </div>
+                    ) : null}
                   </div>
                   <p
                     className={`tabular text-2xl font-bold ${result === 'made' ? 'text-made' : result === 'missed' ? 'text-missed' : 'text-text'}`}

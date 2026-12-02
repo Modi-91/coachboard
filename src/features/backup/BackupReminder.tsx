@@ -18,8 +18,12 @@ export function BackupReminder({ force = false }: { force?: boolean }) {
   const firstDataAt = useLiveQuery(() => shareRepository.firstDataAt(), []);
   const [busy, setBusy] = useState(false);
   const now = new Date();
+  // "Later" also hides the reminder shown after a game, for two days.
+  const snoozed = Boolean(
+    settings.backupReminderSnoozedUntil && settings.backupReminderSnoozedUntil > now.toISOString(),
+  );
   const show =
-    force ||
+    (force && !snoozed) ||
     shouldRemindBackup({
       now,
       lastBackupAt: settings.lastBackupAt,

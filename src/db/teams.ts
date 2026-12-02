@@ -83,11 +83,26 @@ export function createTeamRepository(db: CoachBoardDB = defaultDb) {
     },
 
     /**
-     * Removes a player from the roster. Once matches exist (step 2), this will also
-     * anonymise or remove the player's match data (GDPR right to erasure).
+     * Removes a player from the roster. Their past games keep their numbers, so team
+     * scores and stats stay right. With `erase` (GDPR right to erasure), their name is
+     * also replaced on every game sheet of this device by `erase` (e.g. "Former player").
      */
-    async deletePlayer(id: string): Promise<void> {
-      await db.players.delete(id);
+    async deletePlayer(id: string, erase?: { firstName: string; lastName: string }): Promise<void> {
+      await db.transaction('rw', [db.players, db.matches], async () => {
+        const player = await db.players.get(id);
+        await db.players.delete(id);
+        if (!erase || !player) return;
+        const matches = await db.matches.where('teamId').equals(player.teamId).toArray();
+        const stamp = now();
+        for (const match of matches) {
+          if (!match.players.some((p) => p.playerId === id)) continue;
+          await db.matches.put({
+            ...match,
+            players: match.players.map((p) => (p.playerId === id ? { ...p, ...erase } : p)),
+            updatedAt: stamp,
+          });
+        }
+      });
     },
 
     async listPlayers(teamId: string): Promise<Player[]> {

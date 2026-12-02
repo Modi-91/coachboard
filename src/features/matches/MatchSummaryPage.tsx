@@ -114,25 +114,27 @@ export function MatchSummaryPage() {
               <tr className="text-muted">
                 <th className="py-2 text-left font-medium">{t('summary.team')}</th>
                 {periods.map((p) => (
-                  <th key={p} className="px-2 py-2 font-medium">
+                  <th key={p} className="px-1.5 py-2 font-medium sm:px-2">
                     {periodLabel(t, p, match.format)}
                   </th>
                 ))}
-                <th className="px-2 py-2 font-bold">{t('summary.pts')}</th>
+                <th className="px-1.5 py-2 font-bold sm:px-2">{t('summary.pts')}</th>
               </tr>
             </thead>
             <tbody>
               {(['us', 'them'] as const).map((side) => (
                 <tr key={side} className="border-border border-t">
-                  <th className="truncate py-2 text-left font-semibold">
-                    {side === 'us' ? match.teamName : match.opponent}
+                  <th className="py-2 text-left font-semibold">
+                    <span className="block max-w-28 truncate sm:max-w-none">
+                      {side === 'us' ? match.teamName : match.opponent}
+                    </span>
                   </th>
                   {periods.map((p) => (
-                    <td key={p} className="px-2 py-2">
+                    <td key={p} className="px-1.5 py-2 sm:px-2">
                       {state.scoreByPeriod[side][p - 1] ?? 0}
                     </td>
                   ))}
-                  <td className="px-2 py-2 font-bold">{state.score[side]}</td>
+                  <td className="px-1.5 py-2 font-bold sm:px-2">{state.score[side]}</td>
                 </tr>
               ))}
             </tbody>
@@ -147,11 +149,11 @@ export function MatchSummaryPage() {
             <thead>
               <tr className="text-muted text-right">
                 <th className="py-2 text-left font-medium">{t('summary.player')}</th>
-                <th className="px-2 font-bold">{t('summary.pts')}</th>
-                <th className="px-2 font-medium">{t('summary.fg2')}</th>
-                <th className="px-2 font-medium">{t('summary.fg3')}</th>
-                <th className="px-2 font-medium">{t('summary.ft')}</th>
-                <th className="px-2 font-medium">{t('summary.pf')}</th>
+                <th className="px-1.5 font-bold sm:px-2">{t('summary.pts')}</th>
+                <th className="px-1.5 font-medium sm:px-2">{t('summary.fg2')}</th>
+                <th className="px-1.5 font-medium sm:px-2">{t('summary.fg3')}</th>
+                <th className="px-1.5 font-medium sm:px-2">{t('summary.ft')}</th>
+                <th className="px-1.5 font-medium sm:px-2">{t('summary.pf')}</th>
               </tr>
             </thead>
             <tbody>
@@ -159,33 +161,35 @@ export function MatchSummaryPage() {
                 <tr key={p.playerId} className="border-border border-t text-right">
                   <th className="py-1.5 text-left font-medium">
                     <span className="flex items-center gap-2">
-                      <JerseyChip number={p.jersey} className="size-8 text-sm" />
-                      <span className="truncate">{p.lastName}</span>
+                      <JerseyChip number={p.jersey} className="size-7 shrink-0 text-sm sm:size-8" />
+                      <span className="max-w-18 truncate sm:max-w-none">{p.lastName}</span>
                     </span>
                   </th>
-                  <td className="px-2 font-bold">{p.points}</td>
-                  <td className="px-2">{pair(p.shooting.fg2m, p.shooting.fg2a)}</td>
-                  <td className="px-2">{pair(p.shooting.fg3m, p.shooting.fg3a)}</td>
-                  <td className="px-2">{pair(p.shooting.ftm, p.shooting.fta)}</td>
+                  <td className="px-1.5 font-bold sm:px-2">{p.points}</td>
+                  <td className="px-1.5 sm:px-2">{pair(p.shooting.fg2m, p.shooting.fg2a)}</td>
+                  <td className="px-1.5 sm:px-2">{pair(p.shooting.fg3m, p.shooting.fg3a)}</td>
+                  <td className="px-1.5 sm:px-2">{pair(p.shooting.ftm, p.shooting.fta)}</td>
                   <td
                     className={cn(
-                      'px-2',
+                      'px-1.5 sm:px-2',
                       p.status === 'warning' && 'text-warning font-bold',
                       p.status === 'fouled_out' && 'text-missed font-bold',
                     )}
                   >
                     {p.fouls.total}
-                    {p.status === 'fouled_out' ? ` ${t('live.fouledOut')}` : ''}
+                    {p.status === 'fouled_out' ? (
+                      <span className="hidden sm:inline"> {t('live.fouledOut')}</span>
+                    ) : null}
                   </td>
                 </tr>
               ))}
               <tr className="border-border border-t-2 text-right font-bold">
                 <th className="py-2 text-left">{t('summary.team')}</th>
-                <td className="px-2">{players.reduce((n, p) => n + p.points, 0)}</td>
-                <td className="px-2">{pair(totals.fg2m, totals.fg2a)}</td>
-                <td className="px-2">{pair(totals.fg3m, totals.fg3a)}</td>
-                <td className="px-2">{pair(totals.ftm, totals.fta)}</td>
-                <td className="px-2">{totals.fouls}</td>
+                <td className="px-1.5 sm:px-2">{players.reduce((n, p) => n + p.points, 0)}</td>
+                <td className="px-1.5 sm:px-2">{pair(totals.fg2m, totals.fg2a)}</td>
+                <td className="px-1.5 sm:px-2">{pair(totals.fg3m, totals.fg3a)}</td>
+                <td className="px-1.5 sm:px-2">{pair(totals.ftm, totals.fta)}</td>
+                <td className="px-1.5 sm:px-2">{totals.fouls}</td>
               </tr>
             </tbody>
           </table>

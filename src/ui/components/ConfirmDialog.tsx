@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from './Button';
 import { Dialog, DialogBody } from './Dialog';
@@ -10,6 +11,8 @@ export interface ConfirmDialogProps {
   onConfirm: () => void;
   onCancel: () => void;
   destructive?: boolean;
+  /** Extra content under the body (an option, a warning). */
+  children?: ReactNode;
 }
 
 export function ConfirmDialog({
@@ -20,6 +23,7 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
   destructive = true,
+  children,
 }: ConfirmDialogProps) {
   const { t } = useTranslation();
   return (
@@ -40,6 +44,7 @@ export function ConfirmDialog({
     >
       <DialogBody>
         <p className="text-muted">{body}</p>
+        {children}
       </DialogBody>
     </Dialog>
   );
