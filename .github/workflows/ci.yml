@@ -28,6 +28,7 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
   e2e:
     name: End-to-end tests (phone and desktop)
     runs-on: ubuntu-latest
