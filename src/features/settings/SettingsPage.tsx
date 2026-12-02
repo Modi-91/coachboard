@@ -26,6 +26,7 @@ import { Segmented } from '@/ui/components/Segmented';
 import { AiSettingsCard } from './AiSettingsCard';
 import { BackupCard } from '@/features/backup/BackupCard';
 import { ReceiveDialog } from '@/features/share/ReceiveDialog';
+import { DemoButton } from '@/features/demo/DemoButton';
 
 const LANGUAGE_NAMES: Record<Language, string> = { en: 'English', fr: 'Français' };
 const REPO_URL = 'https://github.com/Modi-91/coachboard';
@@ -131,6 +132,12 @@ export function SettingsPage() {
             {t('share.receive')}
           </Button>
           {receiving ? <ReceiveDialog onClose={() => setReceiving(false)} /> : null}
+        </Card>
+
+        <Card className="flex flex-col gap-3">
+          <SectionTitle className="mb-0">{t('demo.title')}</SectionTitle>
+          <p className="text-muted text-sm">{t('demo.settingsIntro')}</p>
+          <DemoButton />
         </Card>
 
         <AiSettingsCard />

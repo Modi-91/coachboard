@@ -64,12 +64,17 @@
     "emptyBody": "Add the players of your squad with their usual jersey number.",
     "duplicateWarning": "Number {{jersey}} is used by several players. That is fine in the roster, but each player needs a unique number in a game.",
     "deleteTitle": "Remove {{name}}?",
-    "deleteBody": "The player will be removed from the roster on this device.",
+    "deleteBody": "The player is removed from the roster on this device. Their past games keep their stats, so team totals stay right.",
     "added": "Player added",
     "updated": "Player updated",
     "removed": "Player removed",
     "count_one": "{{count}} player",
-    "count_other": "{{count}} players"
+    "count_other": "{{count}} players",
+    "eraseLabel": "Also erase their name from past games",
+    "eraseHint": "GDPR: the name is replaced by \"Former player\" on every game sheet of this device. Files already shared are not affected.",
+    "erasedFirstName": "Former",
+    "erasedLastName": "player",
+    "erased": "Player removed and name erased"
   },
   "settings": {
     "title": "Settings",
@@ -835,5 +840,13 @@
       "why": "Everything is stored on this phone. A backup file protects you if it is lost, broken or wiped by the browser.",
       "later": "Later"
     }
+  },
+  "demo": {
+    "title": "Demo data",
+    "try": "Try with demo data",
+    "hint": "A fictional team with 10 players, 6 games and 6 plays, to explore the app.",
+    "settingsIntro": "Load a fictional team with 10 players, 6 games and 6 plays to explore the app. Loading it again resets it; your own teams are not touched.",
+    "loaded": "Demo data loaded",
+    "error": "The demo data could not be loaded."
   }
 }

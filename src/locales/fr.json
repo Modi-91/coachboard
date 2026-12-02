@@ -64,12 +64,17 @@
     "emptyBody": "Ajoutez les joueurs de votre effectif avec leur numéro de maillot habituel.",
     "duplicateWarning": "Le numéro {{jersey}} est utilisé par plusieurs joueurs. C'est possible dans l'effectif, mais chaque joueur doit avoir un numéro unique pendant un match.",
     "deleteTitle": "Retirer {{name}} ?",
-    "deleteBody": "Le joueur sera retiré de l'effectif sur cet appareil.",
+    "deleteBody": "Le joueur est retiré de l'effectif sur cet appareil. Ses matchs passés gardent ses statistiques, pour que les totaux de l'équipe restent justes.",
     "added": "Joueur ajouté",
     "updated": "Joueur modifié",
     "removed": "Joueur retiré",
     "count_one": "{{count}} joueur",
-    "count_other": "{{count}} joueurs"
+    "count_other": "{{count}} joueurs",
+    "eraseLabel": "Effacer aussi son nom des matchs passés",
+    "eraseHint": "RGPD : le nom est remplacé par « Ancien joueur » sur toutes les feuilles de match de cet appareil. Les fichiers déjà partagés ne sont pas concernés.",
+    "erasedFirstName": "Ancien",
+    "erasedLastName": "joueur",
+    "erased": "Joueur retiré et nom effacé"
   },
   "settings": {
     "title": "Paramètres",
@@ -835,5 +840,13 @@
       "why": "Tout est stocké sur ce téléphone. Un fichier de sauvegarde vous protège en cas de perte, de casse ou d'effacement par le navigateur.",
       "later": "Plus tard"
     }
+  },
+  "demo": {
+    "title": "Données de démo",
+    "try": "Essayer avec des données de démo",
+    "hint": "Une équipe fictive de 10 joueurs, 6 matchs et 6 systèmes, pour découvrir l'application.",
+    "settingsIntro": "Chargez une équipe fictive de 10 joueurs, 6 matchs et 6 systèmes pour découvrir l'application. La recharger la remet à zéro ; vos propres équipes ne sont pas modifiées.",
+    "loaded": "Données de démo chargées",
+    "error": "Les données de démo n'ont pas pu être chargées."
   }
 }

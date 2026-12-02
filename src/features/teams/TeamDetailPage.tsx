@@ -49,6 +49,7 @@ export function TeamDetailPage() {
   const [sharing, setSharing] = useState(false);
   const [playerDialog, setPlayerDialog] = useState<PlayerDialog>(null);
   const [removing, setRemoving] = useState<Player | null>(null);
+  const [eraseHistory, setEraseHistory] = useState(false);
 
   const back = (
     <Link
@@ -246,19 +247,41 @@ export function TeamDetailPage() {
         title={t('roster.deleteTitle', { name: removing ? displayName(removing) : '' })}
         body={t('roster.deleteBody')}
         confirmLabel={t('common.delete')}
-        onCancel={() => setRemoving(null)}
+        onCancel={() => {
+          setRemoving(null);
+          setEraseHistory(false);
+        }}
         onConfirm={async () => {
           if (!removing) return;
           try {
-            await teamRepository.deletePlayer(removing.id);
-            toast.show(t('roster.removed'));
+            await teamRepository.deletePlayer(
+              removing.id,
+              eraseHistory
+                ? { firstName: t('roster.erasedFirstName'), lastName: t('roster.erasedLastName') }
+                : undefined,
+            );
+            toast.show(t(eraseHistory ? 'roster.erased' : 'roster.removed'));
           } catch (error) {
             fail(error);
           } finally {
             setRemoving(null);
+            setEraseHistory(false);
           }
         }}
-      />
+      >
+        <label className="border-border mt-4 flex cursor-pointer items-start gap-3 rounded-xl border p-3">
+          <input
+            type="checkbox"
+            className="accent-accent mt-1 size-5 shrink-0"
+            checked={eraseHistory}
+            onChange={(event) => setEraseHistory(event.target.checked)}
+          />
+          <span className="text-sm">
+            <span className="block font-medium">{t('roster.eraseLabel')}</span>
+            <span className="text-muted">{t('roster.eraseHint')}</span>
+          </span>
+        </label>
+      </ConfirmDialog>
     </>
   );
 }
