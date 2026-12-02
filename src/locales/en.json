@@ -10,7 +10,8 @@
     "skipToContent": "Skip to content",
     "matches": "Games",
     "stats": "Stats",
-    "assistant": "Assistant"
+    "assistant": "Assistant",
+    "playbook": "Playbook"
   },
   "common": {
     "save": "Save",
@@ -583,7 +584,10 @@
       "get_shot_chart_by_zone": "Shots by zone",
       "get_foul_report": "Foul report",
       "compare_periods": "Period comparison",
-      "draft_training_plan": "Practice draft"
+      "draft_training_plan": "Practice draft",
+      "search_playbook": "Playbook search",
+      "get_play_details": "Play details",
+      "draft_play": "Play draft"
     },
     "summary": {
       "list_matches": "{{count}} game(s) listed",
@@ -593,7 +597,10 @@
       "get_shot_chart_by_zone": "{{shots}} shots by zone",
       "get_foul_report": "{{fouls}} fouls analyzed",
       "compare_periods": "{{periods}} periods compared",
-      "draft_training_plan": "\"{{title}}\", {{minutes}} min, waiting for your approval"
+      "draft_training_plan": "\"{{title}}\", {{minutes}} min, waiting for your approval",
+      "search_playbook": "{{count}} play(s) found",
+      "get_play_details": "\"{{name}}\"",
+      "draft_play": "\"{{name}}\", {{steps}} step(s), awaiting your approval"
     },
     "plan": {
       "draftTitle": "Practice proposal",
@@ -610,6 +617,128 @@
       "minutes_other": "{{count}} minutes",
       "minutesShort_one": "{{count}} min",
       "minutesShort_other": "{{count}} min"
+    },
+    "playDraft": {
+      "title": "Proposed play",
+      "save": "Add to playbook",
+      "edit": "Edit in the editor",
+      "dismiss": "Decline",
+      "saved": "Added to playbook",
+      "open": "View in playbook",
+      "saveError": "Could not add this play (invalid data)."
+    }
+  },
+  "playbook": {
+    "title": "Playbook",
+    "subtitle": "Your plays, drawn and animated.",
+    "new": "New play",
+    "import": "Import",
+    "exportAll": "Export all",
+    "searchLabel": "Search plays",
+    "searchPlaceholder": "Name, tag…",
+    "allCategories": "All",
+    "emptyTitle": "No plays yet",
+    "emptyBody": "Create a play from a template, or ask the assistant for one.",
+    "noMatch": "No play matches this search.",
+    "steps_one": "{{count}} step",
+    "steps_other": "{{count}} steps",
+    "imported_one": "{{count}} play imported.",
+    "imported_other": "{{count}} plays imported.",
+    "importError": {
+      "NOT_JSON": "This file is not a JSON file.",
+      "INVALID_PLAYBOOK_FILE": "This file is not a valid CoachBoard playbook."
+    },
+    "templateTitle": "Start from a template",
+    "nameLabel": "Play name",
+    "create": "Create",
+    "templates": {
+      "empty": "Empty court (5 players)",
+      "pick_and_roll": "Pick and roll",
+      "horns": "Horns",
+      "zone_23": "2-3 zone"
+    },
+    "templateHints": {
+      "empty": "Five-out spacing, ready for you to draw.",
+      "pick_and_roll": "Ball screen, roll to the rim, pass.",
+      "horns": "Two bigs at the elbows, screen and pop.",
+      "zone_23": "2-3 zone alignment and slides."
+    },
+    "categories": {
+      "half_court_offense": "Half-court offense",
+      "fast_break": "Fast break",
+      "man_defense": "Man defense",
+      "zone_defense": "Zone defense",
+      "press": "Press",
+      "inbound": "Inbound",
+      "other": "Other"
+    },
+    "sources": {
+      "coach": "Coach",
+      "template": "Template",
+      "assistant": "Assistant",
+      "import": "Imported"
+    },
+    "back": "Playbook",
+    "notFound": "This play does not exist or was deleted.",
+    "courtLabel": "Court for the play {{name}}",
+    "play": "Play animation",
+    "pause": "Pause",
+    "replay": "Replay",
+    "previousStep": "Previous step",
+    "nextStep": "Next step",
+    "stepOf": "Step {{step}} of {{total}}",
+    "edit": "Edit",
+    "duplicate": "Duplicate",
+    "copyName": "{{name}} (copy)",
+    "exportPng": "Image",
+    "exportFile": "File",
+    "delete": "Delete",
+    "deleteTitle": "Delete this play?",
+    "deleteBody": "\"{{name}}\" will be deleted from this device.",
+    "description": "Description",
+    "instructions": "Instructions for players",
+    "tags": "Tags",
+    "editor": {
+      "title": "Editor",
+      "done": "Done",
+      "saved": "Saved",
+      "saving": "Saving…",
+      "toolsLabel": "Tool",
+      "tools": {
+        "select": "Move",
+        "move": "Cut",
+        "pass": "Pass",
+        "dribble": "Dribble",
+        "screen": "Screen",
+        "erase": "Eraser"
+      },
+      "toolHints": {
+        "select": "Drag players and the ball.",
+        "move": "Start on a player and draw the cut.",
+        "pass": "Start on the ball handler and draw the pass.",
+        "dribble": "Start on the ball handler and draw the dribble.",
+        "screen": "Start on a player and draw to the screen.",
+        "erase": "Tap an arrow to erase it."
+      },
+      "undo": "Undo",
+      "redo": "Redo",
+      "defense": "Defenders",
+      "snap": "Snap",
+      "court": "Court",
+      "half": "Half court",
+      "full": "Full court",
+      "steps": "Steps",
+      "step": "Step {{n}}",
+      "addStep": "Next step",
+      "addStepHint": "Creates the next step from the arrows.",
+      "deleteStep": "Delete step",
+      "note": "Step note",
+      "notePlaceholder": "E.g. 5 sets the screen, 1 attacks strong side",
+      "info": "Play info",
+      "name": "Name",
+      "category": "Category",
+      "tagsHint": "Comma separated",
+      "invalid": "Change refused: the play would become invalid."
     }
   }
 }

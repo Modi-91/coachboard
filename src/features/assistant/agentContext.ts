@@ -1,4 +1,5 @@
 import type { AgentContext } from '@/core/agent';
+import type { Play } from '@/core/playbook';
 import type { MatchPlayer } from '@/core/schemas/match';
 import type { Player, Team } from '@/core/schemas/team';
 import { playersOf, type TeamGame } from '@/features/stats/useTeamGames';
@@ -21,6 +22,7 @@ export function buildAgentContext(
   team: Team,
   players: readonly Player[],
   games: readonly TeamGame[],
+  plays: readonly Play[],
   anonymize: boolean,
   now = new Date(),
 ): AgentContext {
@@ -28,6 +30,7 @@ export function buildAgentContext(
     team: { name: team.name, season: team.season },
     games: [...games],
     roster: rosterOf(players, games),
+    plays: [...plays],
     anonymize,
     now,
   };

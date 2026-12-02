@@ -12,3 +12,5 @@ export function readCourtColors() {
     ink: get('--cb-bg', '#0e1116'),
   };
 }
+
+export type CourtColors = ReturnType<typeof readCourtColors>;

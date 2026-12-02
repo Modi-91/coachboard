@@ -8,6 +8,7 @@ import {
   shotCommand,
 } from '../match/commands';
 import { createTestMatch } from '../match/testing';
+import { playFromTemplate } from '../playbook';
 import {
   anonymizeText,
   buildContext,
@@ -98,6 +99,18 @@ function buildContextFixture(anonymize = false): AgentContext {
       },
     ],
     roster: a.players,
+    plays: [
+      playFromTemplate('horns', {
+        id: 'eeeeeeee-0000-4000-8000-000000000001',
+        name: 'Horns Flare',
+        now: '2026-11-01T10:00:00.000Z',
+      }),
+      playFromTemplate('zone_23', {
+        id: 'ffffffff-0000-4000-8000-000000000002',
+        name: 'Zone 2-3',
+        now: '2026-11-01T10:00:00.000Z',
+      }),
+    ],
     anonymize,
     now: new Date(2026, 11, 2, 10, 0),
   };
@@ -214,7 +227,8 @@ describe('proposal tool', () => {
     const result = executeTool('draft_training_plan', plan, buildContextFixture());
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.output.draft?.plan.title).toBe('Corner threes');
+    const draft = result.output.draft;
+    expect(draft?.type === 'training_plan' && draft.plan.title).toBe('Corner threes');
     expect(result.output.data).toMatchObject({
       status: 'draft_shown_to_coach',
       total_minutes: 75,
@@ -230,6 +244,61 @@ describe('proposal tool', () => {
     );
     expect(result).toMatchObject({ ok: false });
     if (!result.ok) expect(result.error).toContain('blocks');
+  });
+});
+
+describe('playbook tools', () => {
+  it('searches the playbook by words and category', () => {
+    const all = run('search_playbook', {});
+    expect(all.plays_in_playbook).toBe(2);
+    expect(run('search_playbook', { query: 'HORNS' }).matches).toEqual([
+      expect.objectContaining({ play_id: 'eeeeeeee', name: 'Horns Flare', steps: 4 }),
+    ]);
+    expect(run('search_playbook', { category: 'zone_defense' }).matches[0].name).toBe('Zone 2-3');
+    expect(run('search_playbook', { query: 'triangle' }).matches).toEqual([]);
+  });
+
+  it('describes a play in words', () => {
+    const data = run('get_play_details', { play_id: 'eeeeeeee' });
+    expect(data.name).toBe('Horns Flare');
+    expect(data.steps[0].positions).toContain('4: left_elbow');
+    expect(data.steps[0].actions).toEqual(['1 passes to 4']);
+    expect(
+      executeTool('get_play_details', { play_id: 'zzzzzzzz' }, buildContextFixture()),
+    ).toMatchObject({ ok: false });
+  });
+
+  it('drafts a play for the coach to accept, never saved', () => {
+    const result = executeTool(
+      'draft_play',
+      {
+        name: 'Corner series',
+        category: 'half_court_offense',
+        steps: [
+          {
+            positions: [
+              { player: '1', spot: 'top' },
+              { player: '3', spot: 'left_wing' },
+              { player: '5', spot: 'left_block' },
+            ],
+            ball: '1',
+            actions: [{ type: 'pass', player: '1', to_player: '3' }],
+          },
+          { actions: [{ type: 'move', player: '1', to_spot: 'left_corner' }] },
+        ],
+      },
+      buildContextFixture(),
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok || result.output.draft?.type !== 'play') return;
+    expect(result.output.draft.play.steps[1]!.ball?.holder).toBe('o3');
+    expect(result.output.data).toMatchObject({ status: 'draft_shown_to_coach' });
+    const bad = executeTool(
+      'draft_play',
+      { name: 'x', category: 'other', steps: [{ positions: [], actions: [] }] },
+      buildContextFixture(),
+    );
+    expect(bad).toEqual({ ok: false, error: 'Step 1: no player on the floor.' });
   });
 });
 
@@ -350,7 +419,7 @@ describe('agent loop', () => {
       expect(toolMessage.results[0]!.isError).toBe(false);
     }
     expect(requests[0]!.system.context).toContain('2026-12-02');
-    expect(requests[0]!.tools).toHaveLength(8);
+    expect(requests[0]!.tools).toHaveLength(11);
   });
 
   it('returns tool errors to the model instead of failing', async () => {

@@ -15,10 +15,10 @@ import {
   Users,
   Workflow,
 } from 'lucide-react';
-import type { TrainingPlanDraft } from '@/core/agent';
 import type { TrainingPlan } from '@/core/schemas/training';
 import { db } from '@/db/db';
 import { trainingPlanRepository } from '@/db/trainingPlans';
+import { playRepository } from '@/db/plays';
 import { useAi } from '@/ai/useAi';
 import { useTeamGames } from '@/features/stats/useTeamGames';
 import { Button, IconButton } from '@/ui/components/Button';
@@ -32,6 +32,7 @@ import { AgentSteps } from './AgentSteps';
 import { stepElementId, stepsElementId } from './stepIds';
 import { AnswerText } from './AnswerText';
 import { buildAgentContext, rosterOf } from './agentContext';
+import { PlayDraftCard } from './PlayDraftCard';
 import { SavedPlanCard, TrainingPlanDraftCard } from './TrainingPlanCard';
 import { useAssistant, type ChatEntry, type Conversation } from './useAssistant';
 
@@ -73,9 +74,7 @@ function Entry({
 }) {
   const { t } = useTranslation();
   const unsourced = useMemo(() => new Set(entry.unsourced), [entry.unsourced]);
-  const drafts = entry.steps
-    .map((step) => step.output?.draft)
-    .filter((draft): draft is { type: 'training_plan'; plan: TrainingPlanDraft } => Boolean(draft));
+  const drafts = entry.steps.flatMap((step) => (step.output?.draft ? [step.output.draft] : []));
 
   const cite = (ref: number) => {
     const steps = document.getElementById(stepsElementId(entry.id));
@@ -129,9 +128,13 @@ function Entry({
             {entry.error}
           </p>
         ) : null}
-        {drafts.map((draft, i) => (
-          <TrainingPlanDraftCard key={i} teamId={teamId} draft={draft.plan} />
-        ))}
+        {drafts.map((draft, i) =>
+          draft.type === 'training_plan' ? (
+            <TrainingPlanDraftCard key={i} teamId={teamId} draft={draft.plan} />
+          ) : (
+            <PlayDraftCard key={i} draft={draft.play} />
+          ),
+        )}
       </Card>
     </li>
   );
@@ -178,6 +181,7 @@ export function AssistantPage() {
     [teamId],
   );
   const games = useTeamGames(teamId);
+  const plays = useLiveQuery(() => playRepository.list(), []);
   const { state: ai } = useAi();
   const [draft, setDraft] = useState('');
   const [playerPicker, setPlayerPicker] = useState(false);
@@ -192,8 +196,11 @@ export function AssistantPage() {
   );
 
   const getContext = useCallback(
-    () => (team && players && games ? buildAgentContext(team, players, games, anonymize) : null),
-    [team, players, games, anonymize],
+    () =>
+      team && players && games && plays
+        ? buildAgentContext(team, players, games, plays, anonymize)
+        : null,
+    [team, players, games, plays, anonymize],
   );
   const { conversation, send, stop, reset } = useAssistant(getContext);
   const count = conversation.entries.length;

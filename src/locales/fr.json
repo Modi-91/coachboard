@@ -10,7 +10,8 @@
     "skipToContent": "Aller au contenu",
     "matches": "Matchs",
     "stats": "Stats",
-    "assistant": "Assistant"
+    "assistant": "Assistant",
+    "playbook": "Playbook"
   },
   "common": {
     "save": "Enregistrer",
@@ -583,7 +584,10 @@
       "get_shot_chart_by_zone": "Tirs par zone",
       "get_foul_report": "Rapport de fautes",
       "compare_periods": "Comparaison des périodes",
-      "draft_training_plan": "Brouillon d'entraînement"
+      "draft_training_plan": "Brouillon d'entraînement",
+      "search_playbook": "Recherche dans le playbook",
+      "get_play_details": "Détail d'un système",
+      "draft_play": "Brouillon de système"
     },
     "summary": {
       "list_matches": "{{count}} match(s) listé(s)",
@@ -593,7 +597,10 @@
       "get_shot_chart_by_zone": "{{shots}} tirs répartis par zone",
       "get_foul_report": "{{fouls}} fautes analysées",
       "compare_periods": "{{periods}} périodes comparées",
-      "draft_training_plan": "« {{title}} », {{minutes}} min, en attente de votre accord"
+      "draft_training_plan": "« {{title}} », {{minutes}} min, en attente de votre accord",
+      "search_playbook": "{{count}} système(s) trouvé(s)",
+      "get_play_details": "« {{name}} »",
+      "draft_play": "« {{name}} », {{steps}} étape(s), en attente de votre accord"
     },
     "plan": {
       "draftTitle": "Proposition d'entraînement",
@@ -610,6 +617,128 @@
       "minutes_other": "{{count}} minutes",
       "minutesShort_one": "{{count}} min",
       "minutesShort_other": "{{count}} min"
+    },
+    "playDraft": {
+      "title": "Proposition de système",
+      "save": "Ajouter au playbook",
+      "edit": "Modifier dans l'éditeur",
+      "dismiss": "Refuser",
+      "saved": "Ajouté au playbook",
+      "open": "Voir dans le playbook",
+      "saveError": "Impossible d'ajouter ce système (données invalides)."
+    }
+  },
+  "playbook": {
+    "title": "Playbook",
+    "subtitle": "Vos systèmes, dessinés et animés.",
+    "new": "Nouveau système",
+    "import": "Importer",
+    "exportAll": "Tout exporter",
+    "searchLabel": "Rechercher un système",
+    "searchPlaceholder": "Nom, tag…",
+    "allCategories": "Toutes",
+    "emptyTitle": "Aucun système pour l'instant",
+    "emptyBody": "Créez un système à partir d'un modèle, ou demandez-en un à l'assistant.",
+    "noMatch": "Aucun système ne correspond à cette recherche.",
+    "steps_one": "{{count}} étape",
+    "steps_other": "{{count}} étapes",
+    "imported_one": "{{count}} système importé.",
+    "imported_other": "{{count}} systèmes importés.",
+    "importError": {
+      "NOT_JSON": "Ce fichier n'est pas un fichier JSON.",
+      "INVALID_PLAYBOOK_FILE": "Ce fichier n'est pas un playbook CoachBoard valide."
+    },
+    "templateTitle": "Partir d'un modèle",
+    "nameLabel": "Nom du système",
+    "create": "Créer",
+    "templates": {
+      "empty": "Terrain vide (5 joueurs)",
+      "pick_and_roll": "Pick and roll",
+      "horns": "Horns",
+      "zone_23": "Zone 2-3"
+    },
+    "templateHints": {
+      "empty": "Placement 5 extérieurs, à vous de dessiner.",
+      "pick_and_roll": "Écran porteur, roll vers le cercle, passe.",
+      "horns": "Deux intérieurs aux coudes, écran et dédoublement.",
+      "zone_23": "Placement et glissements de la zone 2-3."
+    },
+    "categories": {
+      "half_court_offense": "Attaque placée",
+      "fast_break": "Contre-attaque",
+      "man_defense": "Défense individuelle",
+      "zone_defense": "Défense de zone",
+      "press": "Presse",
+      "inbound": "Remise en jeu",
+      "other": "Autre"
+    },
+    "sources": {
+      "coach": "Coach",
+      "template": "Modèle",
+      "assistant": "Assistant",
+      "import": "Importé"
+    },
+    "back": "Playbook",
+    "notFound": "Ce système n'existe pas ou a été supprimé.",
+    "courtLabel": "Terrain du système {{name}}",
+    "play": "Lancer l'animation",
+    "pause": "Pause",
+    "replay": "Rejouer",
+    "previousStep": "Étape précédente",
+    "nextStep": "Étape suivante",
+    "stepOf": "Étape {{step}} sur {{total}}",
+    "edit": "Modifier",
+    "duplicate": "Dupliquer",
+    "copyName": "{{name}} (copie)",
+    "exportPng": "Image",
+    "exportFile": "Fichier",
+    "delete": "Supprimer",
+    "deleteTitle": "Supprimer ce système ?",
+    "deleteBody": "« {{name}} » sera supprimé de cet appareil.",
+    "description": "Description",
+    "instructions": "Consignes aux joueurs",
+    "tags": "Tags",
+    "editor": {
+      "title": "Éditeur",
+      "done": "Terminé",
+      "saved": "Enregistré",
+      "saving": "Enregistrement…",
+      "toolsLabel": "Outil",
+      "tools": {
+        "select": "Déplacer",
+        "move": "Course",
+        "pass": "Passe",
+        "dribble": "Dribble",
+        "screen": "Écran",
+        "erase": "Gomme"
+      },
+      "toolHints": {
+        "select": "Glissez les joueurs et le ballon.",
+        "move": "Partez d'un joueur et tracez sa course.",
+        "pass": "Partez du porteur et tracez la passe.",
+        "dribble": "Partez du porteur et tracez le dribble.",
+        "screen": "Partez d'un joueur et tracez jusqu'à l'écran.",
+        "erase": "Touchez une flèche pour l'effacer."
+      },
+      "undo": "Annuler",
+      "redo": "Rétablir",
+      "defense": "Défenseurs",
+      "snap": "Aimant",
+      "court": "Terrain",
+      "half": "Demi-terrain",
+      "full": "Terrain entier",
+      "steps": "Étapes",
+      "step": "Étape {{n}}",
+      "addStep": "Étape suivante",
+      "addStepHint": "Crée l'étape suivante à partir des flèches.",
+      "deleteStep": "Supprimer l'étape",
+      "note": "Note de l'étape",
+      "notePlaceholder": "Ex. : 5 pose l'écran, 1 attaque côté fort",
+      "info": "Infos du système",
+      "name": "Nom",
+      "category": "Catégorie",
+      "tagsHint": "Séparés par des virgules",
+      "invalid": "Modification refusée : le système deviendrait invalide."
     }
   }
 }

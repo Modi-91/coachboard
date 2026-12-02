@@ -1,3 +1,4 @@
+import type { Play } from '../playbook/schema';
 import type { Match, MatchPlayer } from '../schemas/match';
 import type { GameRecord } from '../stats/records';
 
@@ -13,6 +14,8 @@ export interface AgentContext {
   games: AgentGame[];
   /** Current roster plus anyone seen on a game sheet. */
   roster: MatchPlayer[];
+  /** The coach's playbook on this device. */
+  plays: Play[];
   /** GDPR option: players are only ever named by their jersey number. */
   anonymize: boolean;
   now: Date;
