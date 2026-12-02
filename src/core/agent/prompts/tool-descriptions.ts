@@ -1,0 +1,44 @@
+/**
+ * Tool descriptions sent to the model. Versioned on purpose: any change here can change
+ * the agent's behaviour, so bump TOOL_DESCRIPTIONS_VERSION and re-run the model evaluation.
+ */
+export const TOOL_DESCRIPTIONS_VERSION = '1.0.0';
+
+export const TOOL_DESCRIPTIONS = {
+  list_matches:
+    'Lists the games recorded for the team, most recent first: id, date, weekday, opponent, ' +
+    'home/away, score, result and status (live games are not counted in season figures). ' +
+    'Call it first when the coach mentions a game by opponent or date, to get its match_id.',
+  get_match_summary:
+    'Box score of one game: final score, score by period, result, team shooting (2 pts, 3 pts, ' +
+    'free throws, with percentages), every player line (points, shooting, fouls), largest lead ' +
+    'and deficit, players who fouled out, technical fouls. Without match_id: the most recent ' +
+    'completed game.',
+  get_team_stats:
+    'Season figures over completed games: wins and losses, average points for and against, ' +
+    'team shooting by type and by court zone, results game by game, and one line per player ' +
+    '(games, points per game, shooting, fouls per game). Optionally only the last N games.',
+  get_player_stats:
+    'One player over completed games: points and fouls per game, shooting by type and by zone ' +
+    'compared with the team, games with 4 fouls or more, fouled-out games, and the game-by-game ' +
+    'log. The player is given by jersey number (e.g. "12") or, if names are shared, by name.',
+  get_shot_chart_by_zone:
+    'Made and attempted shots and percentage for each court zone (paint, mid-range, left and ' +
+    'right corner three, left and right wing three, top of the key three). Can be narrowed to ' +
+    'a player, a game and/or a period (e.g. "Q4", "H2", "OT1").',
+  get_foul_report:
+    'Fouls by kind (personal, technical, unsportsmanlike, disqualifying), by period, by moment ' +
+    'of the period (early, middle, late), by player, games where a player reached 4 fouls, and ' +
+    'coach/bench technicals. Can be narrowed to a player and/or a game.',
+  compare_periods:
+    'Period-by-period comparison (Q1..Q4 or H1, H2, then overtimes): points scored and allowed, ' +
+    'shooting and fouls per period. For one game, or summed over completed games with ' +
+    'averages. Can be narrowed to a player (then points and shooting are for that player only).',
+  draft_training_plan:
+    'Shows the coach a DRAFT training plan built from the statistics. Nothing is saved: the ' +
+    'coach reviews the draft and decides to save it or not. Give the date (YYYY-MM-DD), a ' +
+    'title, the total duration, the focus points, the blocks (title, minutes, objective, ' +
+    'details) and a short rationale that refers to the figures you used.',
+} as const;
+
+export type ToolName = keyof typeof TOOL_DESCRIPTIONS;

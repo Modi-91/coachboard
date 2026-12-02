@@ -1,0 +1,606 @@
+import { z } from 'zod';
+import {
+  availablePeriods,
+  benchTechnicals,
+  collectRecords,
+  completedGames,
+  heavyFoulGames,
+  periodKey,
+  playerSummary,
+  scoreFlow,
+  seasonSummary,
+  summarizeFouls,
+  summarizeShooting,
+  SHOT_ZONES,
+  type ShootingSummary,
+  type Split,
+} from '../stats';
+import {
+  playerLabel,
+  playerRef,
+  resolvePlayer,
+  weekday,
+  type AgentContext,
+  type AgentGame,
+} from './context';
+import { TOOL_DESCRIPTIONS, type ToolName } from './prompts/tool-descriptions';
+import type { JsonSchema, ToolSpec } from './types';
+
+/** Short line shown in the agent's steps: an i18n key suffix and its values. */
+export interface ToolSummary {
+  key: ToolName;
+  values: Record<string, string | number>;
+}
+
+export interface TrainingBlock {
+  title: string;
+  minutes: number;
+  objective: string;
+  details?: string | undefined;
+}
+
+export interface TrainingPlanDraft {
+  date: string;
+  title: string;
+  duration_minutes: number;
+  focus: string[];
+  blocks: TrainingBlock[];
+  rationale: string;
+}
+
+export interface ToolOutput {
+  /** What the model receives (inside a delimited data block). */
+  data: unknown;
+  summary: ToolSummary;
+  /** Proposal tools: something the coach may accept, shown in the interface. */
+  draft?: { type: 'training_plan'; plan: TrainingPlanDraft };
+}
+
+export interface AgentTool<S extends z.ZodType = z.ZodType> {
+  name: ToolName;
+  kind: 'read' | 'draft';
+  input: S;
+  run(input: z.infer<S>, ctx: AgentContext): ToolOutput;
+}
+
+/** A failure the model can recover from (unknown player, wrong id): sent back as an error result. */
+export class ToolError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ToolError';
+  }
+}
+
+// ---------------------------------------------------------------- formatting helpers
+
+const round1 = (n: number) => Math.round(n * 10) / 10;
+
+function splitView({ made, attempted }: Split) {
+  return { made, attempted, pct: attempted === 0 ? null : round1((made / attempted) * 100) };
+}
+
+function shootingView(s: ShootingSummary) {
+  return {
+    points: s.points,
+    field_goals: splitView(s.fg),
+    two_points: splitView(s.fg2),
+    three_points: splitView(s.fg3),
+    free_throws: splitView(s.ft),
+  };
+}
+
+function zonesView(s: ShootingSummary) {
+  return SHOT_ZONES.map((zone) => ({ zone, ...splitView(s.zones[zone]) }));
+}
+
+/** Ids are UUIDs: the model gets the first 8 characters, which is enough on one device. */
+const shortId = (id: string) => id.slice(0, 8);
+
+const outcomeOf = (us: number, them: number) => (us > them ? 'won' : us < them ? 'lost' : 'tied');
+
+// ---------------------------------------------------------------- lookups
+
+function findGame(ctx: AgentContext, matchId: string | undefined): AgentGame {
+  if (!matchId) {
+    const last = completedGames(ctx.games).at(-1);
+    if (!last) throw new ToolError('No completed game yet.');
+    return last;
+  }
+  const id = matchId.trim().toLowerCase();
+  const game =
+    id.length >= 6 ? ctx.games.find((g) => g.match.id.toLowerCase().startsWith(id)) : undefined;
+  if (!game) throw new ToolError(`Unknown match_id "${matchId}". Call list_matches to get ids.`);
+  return game;
+}
+
+function findPlayerId(ctx: AgentContext, query: string): string {
+  const player = resolvePlayer(ctx, query);
+  if (!player) {
+    throw new ToolError(
+      `Unknown or ambiguous player "${query}". Use a jersey number from the roster in the context.`,
+    );
+  }
+  return player.playerId;
+}
+
+/** Completed games, oldest first, optionally only the last N. */
+function lastGames(ctx: AgentContext, n: number | undefined): AgentGame[] {
+  const games = completedGames(ctx.games);
+  return n ? games.slice(-n) : games;
+}
+
+function scopeGames(ctx: AgentContext, matchId: string | undefined): AgentGame[] {
+  return matchId ? [findGame(ctx, matchId)] : completedGames(ctx.games);
+}
+
+function checkPeriod(games: readonly AgentGame[], period: string | undefined): string | undefined {
+  if (!period) return undefined;
+  const key = period.trim().toUpperCase();
+  const known = availablePeriods(games);
+  if (!known.includes(key)) {
+    throw new ToolError(
+      `Unknown period "${period}". Periods in scope: ${known.join(', ') || 'none'}.`,
+    );
+  }
+  return key;
+}
+
+function gameHeader(game: AgentGame) {
+  const { match, state } = game;
+  return {
+    match_id: shortId(match.id),
+    date: match.date,
+    weekday: weekday(match.date),
+    opponent: match.opponent,
+    venue: match.venue,
+    status: state.ended ? 'completed' : 'live',
+  };
+}
+
+// ---------------------------------------------------------------- input schemas
+
+const matchIdField = z
+  .string()
+  .min(6)
+  .max(36)
+  .describe('match_id from list_matches (first 8 characters are enough).');
+const playerField = z
+  .string()
+  .min(1)
+  .max(60)
+  .describe('Jersey number such as "12" (or the player\'s name when names are shared).');
+const lastNField = z.number().int().min(1).max(100).describe('Only the last N completed games.');
+const periodField = z
+  .string()
+  .min(2)
+  .max(4)
+  .describe('Period key: "Q1".."Q4", "H1", "H2", "OT1"...');
+
+// ---------------------------------------------------------------- tools
+
+const listMatches: AgentTool = {
+  name: 'list_matches',
+  kind: 'read',
+  input: z.object({
+    limit: z
+      .number()
+      .int()
+      .min(1)
+      .max(50)
+      .optional()
+      .describe('Most recent games first (default 20).'),
+  }),
+  run({ limit }: { limit?: number | undefined }, ctx) {
+    const sorted = [...ctx.games].sort((a, b) => b.match.date.localeCompare(a.match.date));
+    const matches = sorted.slice(0, limit ?? 20).map((game) => {
+      const { us, them } = game.state.score;
+      return {
+        ...gameHeader(game),
+        score: { us, them },
+        result: game.state.ended ? outcomeOf(us, them) : null,
+      };
+    });
+    const completed = ctx.games.filter((g) => g.state.ended).length;
+    return {
+      data: {
+        games_total: ctx.games.length,
+        completed,
+        live: ctx.games.length - completed,
+        matches,
+      },
+      summary: { key: 'list_matches', values: { count: matches.length } },
+    };
+  },
+};
+
+const getMatchSummary: AgentTool = {
+  name: 'get_match_summary',
+  kind: 'read',
+  input: z.object({ match_id: matchIdField.optional() }),
+  run({ match_id }: { match_id?: string | undefined }, ctx) {
+    const game = findGame(ctx, match_id);
+    const { match, state } = game;
+    const records = collectRecords([game]);
+    const margins = scoreFlow(game).map((p) => p.margin);
+    const periods = state.scoreByPeriod.us.length;
+    const scoreByPeriod = Array.from(
+      { length: Math.max(periods, state.scoreByPeriod.them.length) },
+      (_, i) => ({
+        period: periodKey(i + 1, match.format),
+        us: state.scoreByPeriod.us[i] ?? 0,
+        them: state.scoreByPeriod.them[i] ?? 0,
+      }),
+    );
+    const players = [...state.players]
+      .sort((a, b) => b.points - a.points)
+      .map((line) => ({
+        ...playerRef(ctx, line.playerId),
+        points: line.points,
+        two_points: splitView({ made: line.shooting.fg2m, attempted: line.shooting.fg2a }),
+        three_points: splitView({ made: line.shooting.fg3m, attempted: line.shooting.fg3a }),
+        free_throws: splitView({ made: line.shooting.ftm, attempted: line.shooting.fta }),
+        fouls: line.fouls.total,
+        fouled_out: line.status === 'fouled_out',
+      }));
+    return {
+      data: {
+        ...gameHeader(game),
+        final_score: state.score,
+        result: state.ended ? outcomeOf(state.score.us, state.score.them) : null,
+        score_by_period: scoreByPeriod,
+        largest_lead: Math.max(0, ...margins),
+        largest_deficit: Math.max(0, ...margins.map((m) => -m)),
+        team_shooting: shootingView(summarizeShooting(records.shots, records.freeThrows)),
+        players,
+        team_fouls_by_period: state.teamFoulsByPeriod.us,
+        technicals: { coach: state.coach.coachTechnicals, bench: state.coach.benchTechnicals },
+      },
+      summary: {
+        key: 'get_match_summary',
+        values: { opponent: match.opponent, us: state.score.us, them: state.score.them },
+      },
+    };
+  },
+};
+
+const getTeamStats: AgentTool = {
+  name: 'get_team_stats',
+  kind: 'read',
+  input: z.object({ last_n_games: lastNField.optional() }),
+  run({ last_n_games }: { last_n_games?: number | undefined }, ctx) {
+    const games = lastGames(ctx, last_n_games);
+    const season = seasonSummary(games);
+    const seen = new Set(games.flatMap((g) => g.match.players.map((p) => p.playerId)));
+    const players = [...seen]
+      .map((id) => {
+        const ps = playerSummary(games, id);
+        return {
+          ...playerRef(ctx, id),
+          games: ps.games,
+          points_per_game: ps.averages ? round1(ps.averages.points) : null,
+          fouls_per_game: ps.averages ? round1(ps.averages.fouls) : null,
+          field_goals: splitView(ps.shooting.fg),
+          three_points: splitView(ps.shooting.fg3),
+          free_throws: splitView(ps.shooting.ft),
+        };
+      })
+      .sort((a, b) => (b.points_per_game ?? 0) - (a.points_per_game ?? 0));
+    return {
+      data: {
+        team: ctx.team.name,
+        season: ctx.team.season,
+        games: season.games,
+        record: { won: season.won, lost: season.lost, tied: season.tied },
+        averages: season.averages
+          ? {
+              points_for: round1(season.averages.pointsFor),
+              points_against: round1(season.averages.pointsAgainst),
+              margin: round1(season.averages.margin),
+            }
+          : null,
+        shooting: shootingView(season.shooting),
+        zones: zonesView(season.shooting),
+        results: season.results.map((r) => ({
+          match_id: shortId(r.matchId),
+          date: r.date,
+          opponent: r.opponent,
+          us: r.us,
+          them: r.them,
+          result: r.outcome,
+        })),
+        technicals: season.technicals,
+        players,
+      },
+      summary: {
+        key: 'get_team_stats',
+        values: { games: season.games, won: season.won, lost: season.lost },
+      },
+    };
+  },
+};
+
+const getPlayerStats: AgentTool = {
+  name: 'get_player_stats',
+  kind: 'read',
+  input: z.object({ player: playerField, last_n_games: lastNField.optional() }),
+  run({ player, last_n_games }: { player: string; last_n_games?: number | undefined }, ctx) {
+    const playerId = findPlayerId(ctx, player);
+    const games = lastGames(ctx, last_n_games);
+    const ps = playerSummary(games, playerId);
+    const ownGames = games.filter((g) => g.match.players.some((p) => p.playerId === playerId));
+    const team = seasonSummary(ownGames).shooting;
+    return {
+      data: {
+        player: playerRef(ctx, playerId),
+        games: ps.games,
+        points_per_game: ps.averages ? round1(ps.averages.points) : null,
+        fouls_per_game: ps.averages ? round1(ps.averages.fouls) : null,
+        shooting: shootingView(ps.shooting),
+        zones: SHOT_ZONES.map((zone) => ({
+          zone,
+          ...splitView(ps.shooting.zones[zone]),
+          team_pct: splitView(team.zones[zone]).pct,
+        })),
+        team_reference: {
+          note: 'Whole team, same games as the player.',
+          field_goals: splitView(team.fg),
+          three_points: splitView(team.fg3),
+          free_throws: splitView(team.ft),
+        },
+        games_with_4_fouls_or_more: ps.fourPlusFoulGames,
+        fouled_out_games: ps.fouledOutGames,
+        game_log: [...ps.lines].reverse().map((line) => ({
+          match_id: shortId(line.matchId),
+          date: line.date,
+          opponent: line.opponent,
+          points: line.points,
+          fouls: line.fouls,
+          fouled_out: line.fouledOut,
+          field_goals: splitView(line.shooting.fg),
+          three_points: splitView(line.shooting.fg3),
+          free_throws: splitView(line.shooting.ft),
+        })),
+      },
+      summary: {
+        key: 'get_player_stats',
+        values: { player: playerLabel(ctx, playerId), games: ps.games },
+      },
+    };
+  },
+};
+
+const getShotChartByZone: AgentTool = {
+  name: 'get_shot_chart_by_zone',
+  kind: 'read',
+  input: z.object({
+    player: playerField.optional(),
+    match_id: matchIdField.optional(),
+    period: periodField.optional(),
+  }),
+  run(
+    input: {
+      player?: string | undefined;
+      match_id?: string | undefined;
+      period?: string | undefined;
+    },
+    ctx,
+  ) {
+    const games = scopeGames(ctx, input.match_id);
+    const playerId = input.player ? findPlayerId(ctx, input.player) : null;
+    const period = checkPeriod(games, input.period);
+    const records = collectRecords(games, { playerId, periodKey: period ?? null });
+    const shooting = summarizeShooting(records.shots, records.freeThrows);
+    return {
+      data: {
+        scope: {
+          player: playerId ? playerRef(ctx, playerId) : 'whole team',
+          match_id: input.match_id ? shortId(games[0]!.match.id) : 'all completed games',
+          period: period ?? 'all periods',
+          games: games.length,
+        },
+        zones: zonesView(shooting),
+        totals: {
+          field_goals: splitView(shooting.fg),
+          two_points: splitView(shooting.fg2),
+          three_points: splitView(shooting.fg3),
+        },
+      },
+      summary: { key: 'get_shot_chart_by_zone', values: { shots: shooting.fg.attempted } },
+    };
+  },
+};
+
+const getFoulReport: AgentTool = {
+  name: 'get_foul_report',
+  kind: 'read',
+  input: z.object({ player: playerField.optional(), match_id: matchIdField.optional() }),
+  run(input: { player?: string | undefined; match_id?: string | undefined }, ctx) {
+    const games = scopeGames(ctx, input.match_id);
+    const playerId = input.player ? findPlayerId(ctx, input.player) : null;
+    const records = collectRecords(games, { playerId });
+    const fouls = summarizeFouls(records.fouls, availablePeriods(games));
+    const heavy = heavyFoulGames(games).filter((h) => !playerId || h.playerId === playerId);
+    const dateOf = new Map(games.map((g) => [g.match.id, g.match]));
+    return {
+      data: {
+        scope: {
+          player: playerId ? playerRef(ctx, playerId) : 'whole team',
+          match_id: input.match_id ? shortId(games[0]!.match.id) : 'all completed games',
+          games: games.length,
+        },
+        total: fouls.total,
+        per_game: games.length ? round1(fouls.total / games.length) : null,
+        by_kind: fouls.byKind,
+        by_period: fouls.byPeriod.map((p) => ({ period: p.periodKey, fouls: p.count })),
+        by_moment_of_period: fouls.byPhase,
+        by_player: fouls.byPlayer.map((p) => ({
+          ...playerRef(ctx, p.playerId),
+          total: p.total,
+          by_kind: p.byKind,
+        })),
+        games_with_4_fouls_or_more: heavy.map((h) => ({
+          match_id: shortId(h.matchId),
+          date: dateOf.get(h.matchId)?.date,
+          opponent: dateOf.get(h.matchId)?.opponent,
+          ...playerRef(ctx, h.playerId),
+          fouls: h.fouls,
+        })),
+        technicals: playerId ? undefined : benchTechnicals(games),
+      },
+      summary: { key: 'get_foul_report', values: { fouls: fouls.total } },
+    };
+  },
+};
+
+const comparePeriods: AgentTool = {
+  name: 'compare_periods',
+  kind: 'read',
+  input: z.object({ match_id: matchIdField.optional(), player: playerField.optional() }),
+  run(input: { match_id?: string | undefined; player?: string | undefined }, ctx) {
+    const games = scopeGames(ctx, input.match_id);
+    const playerId = input.player ? findPlayerId(ctx, input.player) : null;
+    const periods = availablePeriods(games).map((key) => {
+      let played = 0;
+      let pointsFor = 0;
+      let pointsAgainst = 0;
+      for (const { match, state } of games) {
+        for (let p = 1; p <= state.period; p += 1) {
+          if (periodKey(p, match.format) !== key) continue;
+          played += 1;
+          pointsFor += state.scoreByPeriod.us[p - 1] ?? 0;
+          pointsAgainst += state.scoreByPeriod.them[p - 1] ?? 0;
+        }
+      }
+      const records = collectRecords(games, { playerId, periodKey: key });
+      const shooting = summarizeShooting(records.shots, records.freeThrows);
+      const team = playerId
+        ? {}
+        : {
+            points_allowed: pointsAgainst,
+            avg_points_scored: played ? round1(pointsFor / played) : null,
+            avg_points_allowed: played ? round1(pointsAgainst / played) : null,
+          };
+      return {
+        period: key,
+        games: played,
+        points_scored: playerId ? shooting.points : pointsFor,
+        ...team,
+        field_goals: splitView(shooting.fg),
+        three_points: splitView(shooting.fg3),
+        free_throws: splitView(shooting.ft),
+        fouls: records.fouls.length,
+      };
+    });
+    return {
+      data: {
+        scope: {
+          player: playerId ? playerRef(ctx, playerId) : 'whole team',
+          match_id: input.match_id ? shortId(games[0]!.match.id) : 'all completed games',
+          games: games.length,
+        },
+        periods,
+      },
+      summary: { key: 'compare_periods', values: { periods: periods.length } },
+    };
+  },
+};
+
+const trainingPlanInput = z.object({
+  date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .describe("Day of the session, YYYY-MM-DD (today's date is in the context)."),
+  title: z.string().min(1).max(120),
+  duration_minutes: z.number().int().min(15).max(240),
+  focus: z.array(z.string().min(1).max(80)).min(1).max(5),
+  blocks: z
+    .array(
+      z.object({
+        title: z.string().min(1).max(80),
+        minutes: z.number().int().min(1).max(120),
+        objective: z.string().min(1).max(300),
+        details: z.string().max(600).optional(),
+      }),
+    )
+    .min(1)
+    .max(12),
+  rationale: z.string().min(1).max(800),
+});
+
+const draftTrainingPlan: AgentTool<typeof trainingPlanInput> = {
+  name: 'draft_training_plan',
+  kind: 'draft',
+  input: trainingPlanInput,
+  run(plan) {
+    const total = plan.blocks.reduce((acc, b) => acc + b.minutes, 0);
+    const warnings =
+      total === plan.duration_minutes
+        ? []
+        : [`Blocks add up to ${total} minutes, not ${plan.duration_minutes}.`];
+    return {
+      data: {
+        status: 'draft_shown_to_coach',
+        note: 'Nothing was saved. The coach reviews the draft and may save it.',
+        total_minutes: total,
+        warnings,
+      },
+      summary: { key: 'draft_training_plan', values: { title: plan.title, minutes: total } },
+      draft: { type: 'training_plan', plan },
+    };
+  },
+};
+
+/** Every tool of this step. Playbook tools (search_playbook, draft_play...) come with step 5. */
+export const AGENT_TOOLS: readonly AgentTool[] = [
+  listMatches,
+  getMatchSummary,
+  getTeamStats,
+  getPlayerStats,
+  getShotChartByZone,
+  getFoulReport,
+  comparePeriods,
+  draftTrainingPlan as unknown as AgentTool,
+];
+
+export function findTool(name: string): AgentTool | undefined {
+  return AGENT_TOOLS.find((tool) => tool.name === name);
+}
+
+/** JSON schema of a tool input, without the meta keys providers do not need. */
+export function toolParameters(tool: AgentTool): JsonSchema {
+  const schema = z.toJSONSchema(tool.input) as JsonSchema;
+  delete schema.$schema;
+  return schema;
+}
+
+export function toolSpecs(tools: readonly AgentTool[] = AGENT_TOOLS): ToolSpec[] {
+  return tools.map((tool) => ({
+    name: tool.name,
+    description: TOOL_DESCRIPTIONS[tool.name],
+    parameters: toolParameters(tool),
+  }));
+}
+
+export type ToolExecution = { ok: true; output: ToolOutput } | { ok: false; error: string };
+
+/**
+ * Validates the model's input with the tool's Zod schema, then runs the tool on the
+ * device's data. Never throws: every failure becomes an error the model can read.
+ */
+export function executeTool(name: string, input: unknown, ctx: AgentContext): ToolExecution {
+  const tool = findTool(name);
+  if (!tool) return { ok: false, error: `Unknown tool "${name}".` };
+  const parsed = tool.input.safeParse(input ?? {});
+  if (!parsed.success) {
+    const issues = parsed.error.issues
+      .map((issue) => `${issue.path.join('.') || 'input'}: ${issue.message}`)
+      .join('; ');
+    return { ok: false, error: `Invalid input for ${name}: ${issues}` };
+  }
+  try {
+    return { ok: true, output: tool.run(parsed.data, ctx) };
+  } catch (error) {
+    if (error instanceof ToolError) return { ok: false, error: error.message };
+    return { ok: false, error: `The tool ${name} failed.` };
+  }
+}
