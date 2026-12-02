@@ -2,6 +2,8 @@ import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   CheckCircle2,
+  CircleHelp,
+  ExternalLink,
   KeyRound,
   Loader2,
   PlugZap,
@@ -15,7 +17,7 @@ import { aiRepository } from '@/db/ai';
 import { createProvider, modelOf, needsKey } from '@/ai/config';
 import { useAi } from '@/ai/useAi';
 import { providerErrorText } from '@/features/assistant/providerErrors';
-import { Button } from '@/ui/components/Button';
+import { Button, IconButton } from '@/ui/components/Button';
 import { Card, SectionTitle } from '@/ui/components/Card';
 import { TextField } from '@/ui/components/Field';
 import { Segmented } from '@/ui/components/Segmented';
@@ -121,9 +123,50 @@ function OllamaHelp() {
   );
 }
 
+/** Where each provider hands out API keys. */
+const KEY_PAGES: Record<Exclude<AiProviderId, 'ollama'>, { name: string; url: string }[]> = {
+  anthropic: [{ name: 'Anthropic Console', url: 'https://console.anthropic.com/settings/keys' }],
+  openai: [{ name: 'OpenAI Platform', url: 'https://platform.openai.com/api-keys' }],
+  compatible: [
+    { name: 'Mistral', url: 'https://console.mistral.ai/api-keys' },
+    { name: 'Groq', url: 'https://console.groq.com/keys' },
+    { name: 'OpenRouter', url: 'https://openrouter.ai/keys' },
+  ],
+};
+
+function KeyHelp({ provider }: { provider: Exclude<AiProviderId, 'ollama'> }) {
+  const { t } = useTranslation();
+  return (
+    <Notice tone="neutral" icon={<CircleHelp className="text-accent size-4" aria-hidden />}>
+      <p className="font-medium">{t('ai.keyHelp.title')}</p>
+      <ol className="text-muted flex list-decimal flex-col gap-1 pl-4">
+        <li>{t('ai.keyHelp.step1')}</li>
+        <li>{t('ai.keyHelp.step2')}</li>
+        <li>{t('ai.keyHelp.step3')}</li>
+        <li>{t('ai.keyHelp.step4')}</li>
+      </ol>
+      <div className="flex flex-wrap gap-x-4 gap-y-1">
+        {KEY_PAGES[provider].map((page) => (
+          <a
+            key={page.url}
+            href={page.url}
+            target="_blank"
+            rel="noreferrer"
+            className="text-accent inline-flex min-h-11 items-center gap-1.5 font-semibold hover:underline"
+          >
+            {page.name}
+            <ExternalLink className="size-4" aria-hidden />
+          </a>
+        ))}
+      </div>
+    </Notice>
+  );
+}
+
 function KeySection({ provider, keyMask }: { provider: AiProviderId; keyMask: string | null }) {
   const { t } = useTranslation();
   const [key, setKey] = useState('');
+  const [help, setHelp] = useState(false);
   if (provider === 'ollama') return <p className="text-muted text-sm">{t('ai.key.notNeeded')}</p>;
 
   if (keyMask) {
@@ -146,28 +189,39 @@ function KeySection({ provider, keyMask }: { provider: AiProviderId; keyMask: st
   }
 
   return (
-    <form
-      className="flex flex-col gap-2 sm:flex-row sm:items-end"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (!key.trim()) return;
-        void aiRepository.setKey(provider, key).then(() => setKey(''));
-      }}
-    >
-      <TextField
-        className="flex-1"
-        label={needsKey(provider) ? t('ai.key.label') : t('ai.key.optional')}
-        type="password"
-        autoComplete="off"
-        spellCheck={false}
-        value={key}
-        placeholder={provider === 'anthropic' ? 'sk-ant-…' : 'sk-…'}
-        onChange={(event) => setKey(event.target.value)}
-      />
-      <Button type="submit" disabled={!key.trim()}>
-        {t('ai.key.save')}
-      </Button>
-    </form>
+    <div className="flex flex-col gap-3">
+      <form
+        className="flex flex-wrap items-end gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!key.trim()) return;
+          void aiRepository.setKey(provider, key).then(() => setKey(''));
+        }}
+      >
+        <TextField
+          className="w-full max-w-xs min-w-0 flex-1"
+          label={needsKey(provider) ? t('ai.key.label') : t('ai.key.optional')}
+          type="password"
+          autoComplete="off"
+          spellCheck={false}
+          value={key}
+          placeholder={provider === 'anthropic' ? 'sk-ant-…' : 'sk-…'}
+          onChange={(event) => setKey(event.target.value)}
+        />
+        <IconButton
+          label={t('ai.keyHelp.button')}
+          aria-expanded={help}
+          className={cn('border-border border', help && 'text-accent border-accent')}
+          onClick={() => setHelp((open) => !open)}
+        >
+          <CircleHelp className="size-5" aria-hidden />
+        </IconButton>
+        <Button type="submit" className="w-full sm:w-auto" disabled={!key.trim()}>
+          {t('ai.key.save')}
+        </Button>
+      </form>
+      {help ? <KeyHelp provider={provider} /> : null}
+    </div>
   );
 }
 

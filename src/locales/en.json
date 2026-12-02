@@ -497,6 +497,14 @@
       "unknown": "Unexpected error with {{provider}}.",
       "ollamaUnreachable": "Ollama does not answer. Check that it is running on this computer and that you use the app from this computer (not from a phone).",
       "ollamaCors": "Ollama is running but refuses this site. Set OLLAMA_ORIGINS (command below), then restart Ollama."
+    },
+    "keyHelp": {
+      "button": "How do I get a key?",
+      "title": "Getting your API key (5 minutes)",
+      "step1": "Create an account at the provider with the link below.",
+      "step2": "Open the API keys page, create a key and copy it: it is shown only once.",
+      "step3": "Add a little credit and set a monthly spending limit.",
+      "step4": "Paste the key here, then \"Save key\" and \"Test connection\"."
     }
   },
   "assistant": {

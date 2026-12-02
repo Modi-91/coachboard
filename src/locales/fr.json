@@ -497,6 +497,14 @@
       "unknown": "Erreur inattendue avec {{provider}}.",
       "ollamaUnreachable": "Ollama ne répond pas. Vérifiez qu'il est lancé sur cet ordinateur et que vous utilisez l'application depuis cet ordinateur (pas depuis un téléphone).",
       "ollamaCors": "Ollama tourne mais refuse ce site. Réglez OLLAMA_ORIGINS (commande ci-dessous), puis relancez Ollama."
+    },
+    "keyHelp": {
+      "button": "Comment obtenir une clé ?",
+      "title": "Obtenir sa clé d'API (5 minutes)",
+      "step1": "Créez un compte chez le fournisseur avec le lien ci-dessous.",
+      "step2": "Ouvrez la page des clés d'API, créez une clé et copiez-la : elle ne s'affiche qu'une fois.",
+      "step3": "Ajoutez un peu de crédit et réglez une limite de dépenses mensuelle.",
+      "step4": "Collez la clé ici, puis « Enregistrer la clé » et « Tester la connexion »."
     }
   },
   "assistant": {
