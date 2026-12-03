@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import type { MatchState } from '../match/replay';
+import type { Match } from '../schemas/match';
 import {
   availablePeriods,
   benchTechnicals,
@@ -222,6 +224,20 @@ const listMatches: AgentTool = {
   },
 };
 
+/** Timeouts taken by each team, in total and per period (overtimes included). */
+function timeoutsView(match: Pick<Match, 'format'>, state: MatchState) {
+  const { us, them } = state.timeouts;
+  const sum = (list: number[]) => list.reduce((total, n) => total + n, 0);
+  return {
+    total: { us: sum(us.byPeriod), them: sum(them.byPeriod) },
+    by_period: us.byPeriod.map((count, i) => ({
+      period: periodKey(i + 1, match.format),
+      us: count,
+      them: them.byPeriod[i] ?? 0,
+    })),
+  };
+}
+
 const getMatchSummary: AgentTool = {
   name: 'get_match_summary',
   kind: 'read',
@@ -263,6 +279,7 @@ const getMatchSummary: AgentTool = {
         players,
         team_fouls_by_period: state.teamFoulsByPeriod.us,
         technicals: { coach: state.coach.coachTechnicals, bench: state.coach.benchTechnicals },
+        timeouts: timeoutsView(match, state),
       },
       summary: {
         key: 'get_match_summary',

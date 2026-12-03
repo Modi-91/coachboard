@@ -6,6 +6,7 @@ import {
   freeThrowCommand,
   opponentScoreCommand,
   shotCommand,
+  timeoutCommand,
 } from '../match/commands';
 import { createTestMatch } from '../match/testing';
 import { playFromTemplate } from '../playbook';
@@ -65,7 +66,10 @@ function buildContextFixture(anonymize = false): AgentContext {
   a.push(opponentScoreCommand(a.ctx(), 2));
   for (let i = 0; i < 4; i += 1)
     a.push(foulCommand(a.ctx(), { playerId: p6!.playerId, kind: 'personal' }));
+  a.push(timeoutCommand(a.ctx(), 'us'));
   a.push(advancePeriodCommand(a.ctx()));
+  a.push(timeoutCommand(a.ctx(), 'them'));
+  a.push(timeoutCommand(a.ctx(), 'us'));
   shot(a, p4!.playerId, at.top3, true);
   shot(a, p5!.playerId, at.layup, true);
   shot(a, p5!.playerId, at.elbow, false);
@@ -156,6 +160,15 @@ describe('agent read tools', () => {
     expect(lions.team_shooting.three_points).toEqual({ made: 3, attempted: 4, pct: 75 });
     expect(lions.players[0]).toMatchObject({ jersey: '4', name: 'First0 Last0', points: 9 });
     expect(lions.players.find((p: { jersey: string }) => p.jersey === '6').fouls).toBe(4);
+    expect(lions.timeouts).toEqual({
+      total: { us: 2, them: 1 },
+      by_period: [
+        { period: 'Q1', us: 1, them: 0 },
+        { period: 'Q2', us: 1, them: 1 },
+        { period: 'Q3', us: 0, them: 0 },
+        { period: 'Q4', us: 0, them: 0 },
+      ],
+    });
   });
 
   it('gives season figures over completed games only', () => {
