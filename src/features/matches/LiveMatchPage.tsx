@@ -11,6 +11,7 @@ import {
   History,
   Lock,
   Minus,
+  Timer,
   Undo2,
   Whistle,
   X,
@@ -29,6 +30,7 @@ import {
   opponentScoreCommand,
   playersWithFouls,
   shotCommand,
+  timeoutCommand,
   undoLastCommand,
 } from '@/core/match/commands';
 import type { MatchState } from '@/core/match/replay';
@@ -61,6 +63,7 @@ type Flow =
   | { kind: 'ft'; playerId?: string }
   | { kind: 'foul'; playerId?: string }
   | { kind: 'bench' }
+  | { kind: 'timeout' }
   | { kind: 'minus'; what?: 'point' | 'foul'; team?: 'us' | 'them' }
   | { kind: 'history' }
   | null;
@@ -224,13 +227,14 @@ function LiveEntry({ match, state, readOnly, run }: NonNullable<ReturnType<typeo
       ) : null}
 
       <div
-        className={cn('grid grid-cols-3 gap-2', locked && 'pointer-events-none opacity-40')}
+        className={cn('grid grid-cols-12 gap-2', locked && 'pointer-events-none opacity-40')}
         aria-disabled={locked}
       >
-        <ActionButton tone="accent" onClick={() => setFlow({ kind: 'ft' })}>
+        <ActionButton span={4} tone="accent" onClick={() => setFlow({ kind: 'ft' })}>
           {t('live.freeThrow')}
         </ActionButton>
         <ActionButton
+          span={4}
           tone="warning"
           icon={<Whistle className="size-5" aria-hidden />}
           onClick={() => setFlow({ kind: 'foul' })}
@@ -238,6 +242,7 @@ function LiveEntry({ match, state, readOnly, run }: NonNullable<ReturnType<typeo
           {t('live.foul')}
         </ActionButton>
         <ActionButton
+          span={4}
           icon={<Gavel className="size-5" aria-hidden />}
           onClick={() => setFlow({ kind: 'bench' })}
         >
@@ -245,6 +250,7 @@ function LiveEntry({ match, state, readOnly, run }: NonNullable<ReturnType<typeo
         </ActionButton>
         {([1, 2, 3] as const).map((points) => (
           <ActionButton
+            span={4}
             key={points}
             label={t('live.opponentScore', { points })}
             onClick={() =>
@@ -259,17 +265,28 @@ function LiveEntry({ match, state, readOnly, run }: NonNullable<ReturnType<typeo
           </ActionButton>
         ))}
         <ActionButton
+          span={3}
           onClick={() => act(opponentFoulCommand, () => t('live.recorded.opponentFoul'))}
         >
           {t('live.opponentFoul')}
         </ActionButton>
         <ActionButton
+          span={3}
+          icon={<Timer className="size-5" aria-hidden />}
+          tone={state.timeouts.us.last || state.timeouts.them.last ? 'warning' : undefined}
+          onClick={() => setFlow({ kind: 'timeout' })}
+        >
+          {t('live.timeout')}
+        </ActionButton>
+        <ActionButton
+          span={3}
           icon={<Minus className="size-5" aria-hidden />}
           onClick={() => setFlow({ kind: 'minus' })}
         >
           {t('live.minusOne')}
         </ActionButton>
         <ActionButton
+          span={3}
           icon={<Undo2 className="size-5" aria-hidden />}
           disabled={!state.lastUndoableId}
           onClick={() => act(undoLastCommand, () => t('live.recorded.undone'))}
@@ -511,6 +528,47 @@ function LiveEntry({ match, state, readOnly, run }: NonNullable<ReturnType<typeo
         </DialogBody>
       </Dialog>
 
+      <Dialog
+        open={flow?.kind === 'timeout'}
+        onClose={() => setFlow(null)}
+        title={t('live.timeoutTitle')}
+      >
+        <DialogBody>
+          <div className="grid grid-cols-2 gap-3">
+            {(['us', 'them'] as const).map((team) => {
+              const left = state.timeouts[team];
+              const name = team === 'us' ? match.teamName : match.opponent;
+              return (
+                <Button
+                  key={team}
+                  size="xl"
+                  variant="secondary"
+                  disabled={left.remaining === 0}
+                  className="flex-col gap-1"
+                  onClick={() =>
+                    act(
+                      (c) => timeoutCommand(c, team),
+                      () =>
+                        t('live.recorded.timeout', {
+                          team: name,
+                          count: Math.max(0, left.remaining - 1),
+                        }),
+                    )
+                  }
+                >
+                  <span className="max-w-full truncate">{name}</span>
+                  <span
+                    className={cn('text-xs font-medium', left.last ? 'text-warning' : 'text-muted')}
+                  >
+                    {t('live.timeoutsLeft', { count: left.remaining })}
+                  </span>
+                </Button>
+              );
+            })}
+          </div>
+        </DialogBody>
+      </Dialog>
+
       <MinusOneDialog flow={flow} setFlow={setFlow} match={match} state={state} act={act} />
 
       <HistorySheet
@@ -729,6 +787,8 @@ function ResultButton({
   );
 }
 
+const SPAN = { 3: 'col-span-3', 4: 'col-span-4' } as const;
+
 function ActionButton({
   children,
   onClick,
@@ -736,6 +796,7 @@ function ActionButton({
   tone,
   disabled,
   label,
+  span,
 }: {
   children: ReactNode;
   onClick: () => void;
@@ -743,6 +804,7 @@ function ActionButton({
   tone?: 'accent' | 'warning';
   disabled?: boolean;
   label?: string;
+  span: keyof typeof SPAN;
 }) {
   return (
     <button
@@ -754,7 +816,8 @@ function ActionButton({
         onClick();
       }}
       className={cn(
-        'flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-2xl border px-2 text-sm leading-tight font-semibold transition-transform active:scale-95 disabled:opacity-40',
+        SPAN[span],
+        'flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-2xl border px-1 text-sm leading-tight font-semibold transition-transform active:scale-95 disabled:opacity-40',
         tone === 'accent'
           ? 'border-accent/50 bg-accent/12 text-text'
           : tone === 'warning'

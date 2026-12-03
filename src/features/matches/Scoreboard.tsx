@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import type { MatchState } from '@/core/match/replay';
+import type { MatchState, TeamTimeouts } from '@/core/match/replay';
 import type { Match } from '@/core/schemas/match';
 import { cn } from '@/ui/cn';
 import { periodLabel } from './labels';
@@ -26,7 +26,43 @@ function FoulPips({ count, limit, label }: { count: number; limit: number; label
   );
 }
 
-/** Always-visible score strip: big monospaced scores, period, team fouls and penalty alerts. */
+/** Timeouts left in the half (or overtime): filled dots are still available. */
+function TimeoutPips({ timeouts, label }: { timeouts: TeamTimeouts; label: string }) {
+  const { t } = useTranslation();
+  return (
+    <div
+      className="flex items-center gap-1"
+      aria-label={t('live.timeoutsLeftLabel', { label, count: timeouts.remaining })}
+    >
+      <span
+        className={cn(
+          'text-[10px] font-bold',
+          timeouts.last ? 'text-warning' : timeouts.remaining === 0 ? 'text-missed' : 'text-muted',
+        )}
+        aria-hidden
+      >
+        {t('live.timeoutShort')}
+      </span>
+      <div className="flex gap-0.5" aria-hidden>
+        {Array.from({ length: timeouts.allowed }, (_, i) => (
+          <span
+            key={i}
+            className={cn(
+              'size-2 rounded-full border',
+              i < timeouts.remaining
+                ? timeouts.last
+                  ? 'border-warning bg-warning'
+                  : 'border-text bg-text'
+                : 'border-border bg-transparent',
+            )}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Always-visible score strip: big monospaced scores, period, team fouls, timeouts and penalty alerts. */
 export function Scoreboard({ match, state }: { match: Match; state: MatchState }) {
   const { t } = useTranslation();
   const limit = match.rules.teamFoulLimit;
@@ -59,11 +95,14 @@ export function Scoreboard({ match, state }: { match: Match; state: MatchState }
         </div>
       </div>
       <div className="border-border mt-2 flex items-center justify-between gap-2 border-t pt-2">
-        <FoulPips
-          count={state.teamFouls.us}
-          limit={limit}
-          label={`${t('live.teamFouls')} ${match.teamName}`}
-        />
+        <div className="flex items-center gap-2.5">
+          <FoulPips
+            count={state.teamFouls.us}
+            limit={limit}
+            label={`${t('live.teamFouls')} ${match.teamName}`}
+          />
+          <TimeoutPips timeouts={state.timeouts.us} label={match.teamName} />
+        </div>
         <span className="text-muted text-[11px] font-medium">
           {state.inPenalty.us || state.inPenalty.them ? (
             <span className="text-missed font-bold">
@@ -78,11 +117,14 @@ export function Scoreboard({ match, state }: { match: Match; state: MatchState }
             t('live.teamFouls')
           )}
         </span>
-        <FoulPips
-          count={state.teamFouls.them}
-          limit={limit}
-          label={`${t('live.teamFouls')} ${match.opponent}`}
-        />
+        <div className="flex items-center gap-2.5">
+          <TimeoutPips timeouts={state.timeouts.them} label={match.opponent} />
+          <FoulPips
+            count={state.teamFouls.them}
+            limit={limit}
+            label={`${t('live.teamFouls')} ${match.opponent}`}
+          />
+        </div>
       </div>
     </section>
   );

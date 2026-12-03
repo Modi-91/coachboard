@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next';
 import { periodInfo } from '@/core/match/periods';
-import type { HistoryItem, MatchState } from '@/core/match/replay';
+import { AMENDABLE, type HistoryItem, type MatchState } from '@/core/match/replay';
 import type { Match, MatchEvent } from '@/core/schemas/match';
 
 export function periodLabel(
@@ -53,6 +53,12 @@ export function describeEvent(
       return t('history.items.opponent_score', { points: event.payload.points });
     case 'opponent_foul':
       return t('history.items.opponent_foul');
+    case 'timeout': {
+      const p = payload as typeof event.payload;
+      return t('history.items.timeout', {
+        team: p.team === 'us' ? match.teamName : match.opponent,
+      });
+    }
     case 'score_adjustment':
       return t('history.items.score_adjustment', {
         team: event.payload.team === 'us' ? match.teamName : match.opponent,
@@ -79,7 +85,7 @@ export function describeEvent(
 }
 
 export function isEditable(item: HistoryItem): boolean {
-  return !item.voided && ['shot', 'free_throw', 'foul'].includes(item.event.type);
+  return !item.voided && AMENDABLE.includes(item.event.type);
 }
 
 export function matchHref(match: Pick<Match, 'id' | 'status'>): string {

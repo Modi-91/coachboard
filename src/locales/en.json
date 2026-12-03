@@ -134,7 +134,8 @@
     "CANNOT_ADVANCE_PERIOD": "The score is not tied: end the game instead.",
     "NOTHING_TO_UNDO": "There is nothing to undo.",
     "EVENT_NOT_FOUND": "Action not found.",
-    "NO_PLAYERS_SELECTED": "Select at least one player."
+    "NO_PLAYERS_SELECTED": "Select at least one player.",
+    "NO_TIMEOUTS_LEFT": "This team has no timeout left in this half or overtime."
   },
   "periods": {
     "Q": "Q{{n}}",
@@ -267,9 +268,18 @@
       "minus": "Correction recorded",
       "period": "Start of {{period}}",
       "undone": "Action undone",
-      "end": "Game over"
+      "end": "Game over",
+      "timeout_one": "Timeout {{team}} · {{count}} left",
+      "timeout_other": "Timeout {{team}} · {{count}} left"
     },
-    "undoToast": "Undo"
+    "undoToast": "Undo",
+    "timeout": "Timeout",
+    "timeoutShort": "TO",
+    "timeoutTitle": "Timeout for which team?",
+    "timeoutsLeft_one": "{{count}} left",
+    "timeoutsLeft_other": "{{count}} left",
+    "timeoutsLeftLabel_one": "{{label}}: {{count}} timeout left",
+    "timeoutsLeftLabel_other": "{{label}}: {{count}} timeouts left"
   },
   "history": {
     "title": "History",
@@ -292,7 +302,8 @@
       "period_advance": "Start of {{period}}",
       "void": "Cancel: {{target}}",
       "amend": "Correction: {{target}}",
-      "match_end": "End of game"
+      "match_end": "End of game",
+      "timeout": "Timeout · {{team}}"
     },
     "editTitle": "Edit action",
     "made": "made",

@@ -134,7 +134,8 @@
     "CANNOT_ADVANCE_PERIOD": "Le score n'est pas à égalité : terminez le match.",
     "NOTHING_TO_UNDO": "Il n'y a rien à annuler.",
     "EVENT_NOT_FOUND": "Action introuvable.",
-    "NO_PLAYERS_SELECTED": "Sélectionnez au moins un joueur."
+    "NO_PLAYERS_SELECTED": "Sélectionnez au moins un joueur.",
+    "NO_TIMEOUTS_LEFT": "Cette équipe n'a plus de temps-mort dans cette mi-temps ou prolongation."
   },
   "periods": {
     "Q": "QT{{n}}",
@@ -267,9 +268,18 @@
       "minus": "Correction enregistrée",
       "period": "Début de {{period}}",
       "undone": "Action annulée",
-      "end": "Match terminé"
+      "end": "Match terminé",
+      "timeout_one": "Temps-mort {{team}} · {{count}} restant",
+      "timeout_other": "Temps-mort {{team}} · {{count}} restants"
     },
-    "undoToast": "Annuler"
+    "undoToast": "Annuler",
+    "timeout": "Temps-mort",
+    "timeoutShort": "TM",
+    "timeoutTitle": "Temps-mort pour quelle équipe ?",
+    "timeoutsLeft_one": "{{count}} restant",
+    "timeoutsLeft_other": "{{count}} restants",
+    "timeoutsLeftLabel_one": "{{label}} : {{count}} temps-mort restant",
+    "timeoutsLeftLabel_other": "{{label}} : {{count}} temps-morts restants"
   },
   "history": {
     "title": "Historique",
@@ -292,7 +302,8 @@
       "period_advance": "Début de {{period}}",
       "void": "Annulation : {{target}}",
       "amend": "Correction : {{target}}",
-      "match_end": "Fin du match"
+      "match_end": "Fin du match",
+      "timeout": "Temps-mort · {{team}}"
     },
     "editTitle": "Modifier l'action",
     "made": "marqué",

@@ -122,6 +122,7 @@ export function HistorySheet({ open, onClose, match, state, run, readOnly }: His
           <DialogBody>
             <EditForm
               item={editing}
+              match={match}
               state={state}
               onSave={async (patch) => {
                 await exec((c) => amendCommand(c, editing.event.id, patch));
@@ -139,10 +140,12 @@ type Patch = Extract<MatchEvent, { type: 'amend' }>['payload']['patch'];
 
 function EditForm({
   item,
+  match,
   state,
   onSave,
 }: {
   item: HistoryItem;
+  match: Match;
   state: MatchState;
   onSave: (patch: Patch) => void;
 }) {
@@ -153,6 +156,7 @@ function EditForm({
   const [value, setValue] = useState(payload.value as 2 | 3 | undefined);
   const [kind, setKind] = useState(payload.kind as (typeof FOUL_KINDS)[number] | undefined);
   const attempted = (payload.attempted as number | undefined) ?? 1;
+  const [team, setTeam] = useState(payload.team as 'us' | 'them' | undefined);
 
   const option = (selected: boolean) =>
     cn(
@@ -162,12 +166,27 @@ function EditForm({
 
   return (
     <div className="flex flex-col gap-4">
-      <PlayerGrid
-        players={state.players}
-        allowFouledOut
-        selectedId={playerId}
-        onPick={setPlayerId}
-      />
+      {item.event.type === 'timeout' ? (
+        <div className="grid grid-cols-2 gap-2">
+          {(['us', 'them'] as const).map((side) => (
+            <button
+              key={side}
+              type="button"
+              className={cn('truncate', option(team === side))}
+              onClick={() => setTeam(side)}
+            >
+              {side === 'us' ? match.teamName : match.opponent}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <PlayerGrid
+          players={state.players}
+          allowFouledOut
+          selectedId={playerId}
+          onPick={setPlayerId}
+        />
+      )}
       {item.event.type === 'shot' ? (
         <div className="grid grid-cols-4 gap-2">
           <button type="button" className={option(made === true)} onClick={() => setMade(true)}>
@@ -213,6 +232,7 @@ function EditForm({
         onClick={() => {
           const patch: Patch = {};
           if (playerId !== payload.playerId) patch.playerId = playerId;
+          if (team && team !== payload.team) patch.team = team;
           if (made !== payload.made) patch.made = made;
           if (value !== undefined && value !== payload.value) {
             patch.value = value;
