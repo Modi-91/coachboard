@@ -1,7 +1,7 @@
 import { DomainError } from '../errors';
 import { clampToHalfCourt, shotValueAt, type CourtPoint } from '../court/geometry';
 import type { FoulKind, Match, MatchEvent, NewMatchEvent } from '../schemas/match';
-import type { MatchState, PlayerLine } from './replay';
+import { AMENDABLE, type MatchState, type PlayerLine } from './replay';
 
 /**
  * Commands turn a coach's action into a new event, after checking it against the
@@ -78,6 +78,13 @@ export function opponentScoreCommand(ctx: Ctx, points: 1 | 2 | 3): NewMatchEvent
 export function opponentFoulCommand(ctx: Ctx): NewMatchEvent {
   assertLive(ctx);
   return { type: 'opponent_foul', period: ctx.state.period, payload: {} };
+}
+
+/** A timeout for either team, refused once the half's (or overtime's) quota is used. */
+export function timeoutCommand(ctx: Ctx, team: 'us' | 'them'): NewMatchEvent {
+  assertLive(ctx);
+  if (ctx.state.timeouts[team].remaining <= 0) throw new DomainError('NO_TIMEOUTS_LEFT', { team });
+  return { type: 'timeout', period: ctx.state.period, payload: { team } };
 }
 
 /** "−1" on a score. Refused when the score is already 0. */
@@ -158,10 +165,10 @@ export function toggleVoidCommand(ctx: Ctx, targetId: string): NewMatchEvent {
 
 type AmendPatch = Extract<MatchEvent, { type: 'amend' }>['payload']['patch'];
 
-/** Corrects a shot, free throw or foul from the history. */
+/** Corrects a shot, free throw, foul or timeout from the history. */
 export function amendCommand(ctx: Ctx, targetId: string, patch: AmendPatch): NewMatchEvent {
   const item = ctx.state.history.find((entry) => entry.event.id === targetId);
-  if (!item || !['shot', 'free_throw', 'foul'].includes(item.event.type)) {
+  if (!item || !AMENDABLE.includes(item.event.type)) {
     throw new DomainError('EVENT_NOT_FOUND', { targetId });
   }
   if (patch.playerId && !ctx.state.players.some((player) => player.playerId === patch.playerId)) {
