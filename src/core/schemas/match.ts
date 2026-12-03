@@ -15,8 +15,22 @@ export const matchRulesSchema = z.object({
   /** Team fouls per period after which the team is in the penalty (FIBA quarters: 4). */
   teamFoulLimit: z.number().int().min(1).max(20).default(4),
   overtimeMinutes: z.number().int().min(1).max(10).default(5),
+  /**
+   * Timeouts per team (FIBA: 2 in the first half, 3 in the second, 1 per overtime; unused
+   * ones are lost). Optional: games recorded before timeouts existed have no value here.
+   */
+  timeouts: z
+    .object({
+      firstHalf: z.number().int().min(0).max(10),
+      secondHalf: z.number().int().min(0).max(10),
+      overtime: z.number().int().min(0).max(10),
+    })
+    .optional(),
 });
 export type MatchRules = z.infer<typeof matchRulesSchema>;
+
+export type TimeoutRules = NonNullable<MatchRules['timeouts']>;
+export const DEFAULT_TIMEOUTS: TimeoutRules = { firstHalf: 2, secondHalf: 3, overtime: 1 };
 
 export const DEFAULT_TEAM_FOUL_LIMIT: Record<MatchFormat, number> = { quarters: 4, halves: 7 };
 
@@ -115,6 +129,11 @@ export const matchEventSchema = z.discriminatedUnion('type', [
     payload: z.object({ points: z.union([z.literal(1), z.literal(2), z.literal(3)]) }),
   }),
   z.object({ ...base, type: z.literal('opponent_foul'), payload: z.object({}) }),
+  z.object({
+    ...base,
+    type: z.literal('timeout'),
+    payload: z.object({ team: z.enum(['us', 'them']) }),
+  }),
   /** "−1" on a score. Our adjustments never change shooting percentages. */
   z.object({
     ...base,
@@ -137,7 +156,7 @@ export const matchEventSchema = z.discriminatedUnion('type', [
   }),
   /** Cancels an event (which may itself be a void: that restores the original). */
   z.object({ ...base, type: z.literal('void'), payload: z.object({ targetId: z.uuid() }) }),
-  /** Corrects fields of a shot, free throw or foul. */
+  /** Corrects fields of a shot, free throw, foul or timeout. */
   z.object({
     ...base,
     type: z.literal('amend'),
@@ -153,6 +172,7 @@ export const matchEventSchema = z.discriminatedUnion('type', [
           valueOverridden: z.boolean(),
           attempted: z.number().int().min(1).max(3),
           kind: z.enum(FOUL_KINDS),
+          team: z.enum(['us', 'them']),
         })
         .partial(),
     }),

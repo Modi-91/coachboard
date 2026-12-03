@@ -9,14 +9,19 @@ import { trainingPlanSchema } from '../schemas/training';
  * JSON with a `format` and a `schema_version`, and is validated in full before anything
  * is merged. AI keys and device settings are never part of any of them.
  */
-export const SHARE_SCHEMA_VERSION = 1;
+/**
+ * Version 2 adds timeout events to games. Older versions are still read: every change is
+ * additive, and a device running an older app answers "newer version" to a version 2 file
+ * instead of failing on an unknown event.
+ */
+export const SHARE_SCHEMA_VERSION = 2;
 
 export const MATCH_FILE_FORMAT = 'coachboard-match';
 export const TEAM_FILE_FORMAT = 'coachboard-team';
 export const BACKUP_FORMAT = 'coachboard-backup';
 
 const header = {
-  schema_version: z.literal(SHARE_SCHEMA_VERSION),
+  schema_version: z.number().int().min(1).max(SHARE_SCHEMA_VERSION),
   exported_at: z.iso.datetime(),
 };
 

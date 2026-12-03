@@ -2,6 +2,8 @@ import { expect, test } from '@playwright/test';
 import { createTeam, score, start, tapCourt } from './helpers';
 
 test('records a whole game live on a phone', async ({ page }) => {
+  // A whole game is long: confirmation toasts must also clear before the last taps.
+  test.setTimeout(60_000);
   await start(page);
   await createTeam(page, 'Owls', [
     ['Alex', 'Morel', '7'],
@@ -53,13 +55,34 @@ test('records a whole game live on a phone', async ({ page }) => {
     await page.getByRole('button', { name: 'Personal' }).click();
   }
   await page.locator('#main').getByRole('button', { name: 'Undo' }).click();
-  await expect(page.getByRole('region', { name: 'Final' })).toContainText(/1\s*Team fouls\s*0/);
+  await expect(page.getByRole('region', { name: 'Final' })).toContainText(
+    /1\s*TO\s*Team fouls\s*TO\s*0/,
+  );
+
+  // Timeouts: 2 per team in the first half, then the button for that team is disabled.
+  const timeouts = page.getByRole('region', { name: 'Final' });
+  await expect(timeouts.getByLabel('Owls: 2 timeouts left')).toBeVisible();
+  for (let i = 0; i < 2; i += 1) {
+    await page.getByRole('button', { name: 'Timeout', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: /^Owls/ }).click();
+  }
+  await expect(timeouts.getByLabel('Owls: 0 timeouts left')).toBeVisible();
+  await expect(timeouts.getByLabel('Paris Tech: 2 timeouts left')).toBeVisible();
+  await page.getByRole('button', { name: 'Timeout', exact: true }).click();
+  await expect(page.getByRole('dialog').getByRole('button', { name: /^Owls/ })).toBeDisabled();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /^Paris Tech/ })
+    .click();
+  await expect(timeouts.getByLabel('Paris Tech: 1 timeout left')).toBeVisible();
 
   // Through the four quarters, then end the game.
   for (const period of ['Q2', 'Q3', 'Q4']) {
     await page.getByRole('button', { name: 'Next period' }).click();
     await expect(page.getByRole('region', { name: 'Final' })).toContainText(period);
   }
+  // Second half: 3 new timeouts for each team.
+  await expect(timeouts.getByLabel('Owls: 3 timeouts left')).toBeVisible();
   await page.locator('#main').getByRole('button', { name: 'End game' }).last().click();
 
   await expect(page.getByText('Win')).toBeVisible();

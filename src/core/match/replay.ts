@@ -1,6 +1,12 @@
 import { sortEvents } from '../events/order';
 import type { FoulKind, Match, MatchEvent, MatchPlayer } from '../schemas/match';
-import { isOvertime, regulationPeriods, teamFoulPeriod } from './periods';
+import {
+  isOvertime,
+  regulationPeriods,
+  teamFoulPeriod,
+  timeoutPhase,
+  timeoutsAllowed,
+} from './periods';
 
 export type FouledOutReason =
   | 'personal_limit'
@@ -40,6 +46,19 @@ export interface HistoryItem {
   payload: MatchEvent['payload'];
 }
 
+export interface TeamTimeouts {
+  /** Timeouts taken per period (index 0 = period 1), overtimes included. */
+  byPeriod: number[];
+  /** Taken in the current phase (half or overtime). */
+  used: number;
+  /** Allowed in the current phase. */
+  allowed: number;
+  /** Still available in the current phase. */
+  remaining: number;
+  /** True when exactly one is left: the live screen warns about it. */
+  last: boolean;
+}
+
 export interface MatchState {
   period: number;
   regulation: number;
@@ -54,6 +73,7 @@ export interface MatchState {
   inPenalty: { us: boolean; them: boolean };
   players: PlayerLine[];
   coach: { coachTechnicals: number; benchTechnicals: number; ejected: boolean };
+  timeouts: { us: TeamTimeouts; them: TeamTimeouts };
   /** All events, newest first, with their correction status. */
   history: HistoryItem[];
   /** What the "Next period" button may do. */
@@ -62,6 +82,9 @@ export interface MatchState {
   lastUndoableId: string | null;
   lastSeq: number;
 }
+
+/** Event types an `amend` may correct. */
+export const AMENDABLE: readonly MatchEvent['type'][] = ['shot', 'free_throw', 'foul', 'timeout'];
 
 const emptyShooting = (): ShootingLine => ({ fg2a: 0, fg2m: 0, fg3a: 0, fg3m: 0, fta: 0, ftm: 0 });
 
@@ -115,7 +138,7 @@ export function replay(
   for (const event of events) {
     if (event.type !== 'amend' || voided.has(event.id)) continue;
     const target = byId.get(event.payload.targetId);
-    if (!target || !['shot', 'free_throw', 'foul'].includes(target.type)) continue;
+    if (!target || !AMENDABLE.includes(target.type)) continue;
     payloads.set(target.id, {
       ...(payloads.get(target.id) ?? target.payload),
       ...event.payload.patch,
@@ -144,6 +167,7 @@ export function replay(
   const scoreByPeriod = { us: [] as number[], them: [] as number[] };
   const teamFoulsByPeriod = { us: [] as number[], them: [] as number[] };
   const coach = { coachTechnicals: 0, benchTechnicals: 0, ejected: false };
+  const timeoutsByPeriod = { us: [] as number[], them: [] as number[] };
   let period = 1;
   let ended = false;
   let lastUndoableId: string | null = null;
@@ -209,6 +233,9 @@ export function replay(
       case 'opponent_foul':
         addAt(teamFoulsByPeriod.them, foulPeriod, 1);
         break;
+      case 'timeout':
+        addAt(timeoutsByPeriod[payloadOf(event).team], event.period - 1, 1);
+        break;
       case 'score_adjustment':
         if (event.payload.team === 'us') {
           scoreUs(event.payload.delta, event.period);
@@ -254,7 +281,19 @@ export function replay(
   for (let i = 0; i < period; i += 1) {
     addAt(scoreByPeriod.us, i, 0);
     addAt(scoreByPeriod.them, i, 0);
+    addAt(timeoutsByPeriod.us, i, 0);
+    addAt(timeoutsByPeriod.them, i, 0);
   }
+  const phase = timeoutPhase(period, match.format);
+  const allowed = timeoutsAllowed(phase, match.rules);
+  const teamTimeouts = (byPeriod: number[]): TeamTimeouts => {
+    const used = byPeriod.reduce(
+      (sum, count, i) => (timeoutPhase(i + 1, match.format) === phase ? sum + count : sum),
+      0,
+    );
+    const remaining = Math.max(0, allowed - used);
+    return { byPeriod, used, allowed, remaining, last: remaining === 1 };
+  };
 
   const nextPeriod = ended
     ? null
@@ -288,6 +327,7 @@ export function replay(
     },
     players: [...lines.values()],
     coach,
+    timeouts: { us: teamTimeouts(timeoutsByPeriod.us), them: teamTimeouts(timeoutsByPeriod.them) },
     history,
     nextPeriod,
     lastUndoableId,

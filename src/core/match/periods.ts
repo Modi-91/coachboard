@@ -1,4 +1,4 @@
-import type { MatchFormat } from '../schemas/match';
+import { DEFAULT_TIMEOUTS, type MatchFormat, type MatchRules } from '../schemas/match';
 
 export function regulationPeriods(format: MatchFormat): number {
   return format === 'quarters' ? 4 : 2;
@@ -24,4 +24,22 @@ export function periodInfo(
   const regulation = regulationPeriods(format);
   if (period > regulation) return { kind: 'OT', n: period - regulation };
   return { kind: format === 'quarters' ? 'Q' : 'H', n: period };
+}
+
+/**
+ * Timeout phase of a period: 1 = first half, 2 = second half, 3 and up = each overtime.
+ * With quarters, Q1–Q2 are the first half and Q3–Q4 the second.
+ */
+export function timeoutPhase(period: number, format: MatchFormat): number {
+  const regulation = regulationPeriods(format);
+  if (period > regulation) return 2 + (period - regulation);
+  return period <= regulation / 2 ? 1 : 2;
+}
+
+/** Timeouts each team may take in a phase (see `timeoutPhase`). */
+export function timeoutsAllowed(phase: number, rules: Pick<MatchRules, 'timeouts'>): number {
+  const quotas = rules.timeouts ?? DEFAULT_TIMEOUTS;
+  if (phase === 1) return quotas.firstHalf;
+  if (phase === 2) return quotas.secondHalf;
+  return quotas.overtime;
 }

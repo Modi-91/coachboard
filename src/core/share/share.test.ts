@@ -83,6 +83,54 @@ describe('shared files', () => {
     expect(reason('{"format":"coachboard-team","schema_version":1}')).toBe('INVALID_FILE');
   });
 
+  it('reads game files from version 1 and version 2, with timeout events', () => {
+    const matchId = '00000000-0000-4000-8000-000000000999';
+    const playerId = '00000000-0000-4000-8000-000000000100';
+    const deviceId = '00000000-0000-4000-8000-000000000001';
+    const at = '2026-12-01T18:00:00.000Z';
+    const event = (seq: number, type: string, payload: object) => ({
+      id: `00000000-0000-4000-9000-${String(seq).padStart(12, '0')}`,
+      matchId,
+      deviceId,
+      seq,
+      createdAt: at,
+      period: 1,
+      author: 'coach',
+      type,
+      payload,
+    });
+    const file = (version: number, events: object[]) =>
+      JSON.stringify({
+        format: 'coachboard-match',
+        schema_version: version,
+        exported_at: at,
+        handoff: false,
+        match: {
+          schemaVersion: 1,
+          id: matchId,
+          teamId: '00000000-0000-4000-8000-000000000002',
+          teamName: 'Lions',
+          date: '2026-12-01',
+          opponent: 'Hawks',
+          competition: '',
+          venue: 'home',
+          format: 'quarters',
+          players: [{ playerId, jersey: '4', firstName: 'Ada', lastName: 'Byron' }],
+          rules: { personalFoulLimit: 5, warnAt: 4, teamFoulLimit: 4, overtimeMinutes: 5 },
+          status: 'live',
+          editorDeviceId: deviceId,
+          createdAt: at,
+          updatedAt: at,
+        },
+        events,
+      });
+    const v1 = parseSharedFile(file(1, [event(1, 'opponent_foul', {})]));
+    expect(v1.format).toBe('coachboard-match');
+    const v2 = parseSharedFile(file(2, [event(1, 'timeout', { team: 'us' })]));
+    expect(v2.format).toBe('coachboard-match');
+    expect(() => parseSharedFile(file(3, []))).toThrow(ShareParseError);
+  });
+
   it('names files readably', () => {
     expect(shareFileName('match', 'Paris Université Club', '2026-12-02')).toBe(
       'coachboard-match-2026-12-02-paris-universite-club.json',

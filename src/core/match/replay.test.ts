@@ -16,6 +16,7 @@ import {
   opponentScoreCommand,
   playersWithFouls,
   shotCommand,
+  timeoutCommand,
   toggleVoidCommand,
   undoLastCommand,
 } from './commands';
@@ -394,5 +395,107 @@ describe('event ordering and merge', () => {
     m.push(advancePeriodCommand(m.ctx()));
     m.push(undoLastCommand(m.ctx()));
     for (const event of m.events) expect(matchEventSchema.safeParse(event).success).toBe(true);
+  });
+});
+
+describe('timeouts', () => {
+  const advance = (m: ReturnType<typeof createTestMatch>, times: number) => {
+    for (let i = 0; i < times; i += 1) m.push(advancePeriodCommand(m.ctx()));
+  };
+
+  it('starts with the FIBA quotas: 2 in the first half for each team', () => {
+    const s = createTestMatch().state();
+    expect(s.timeouts.us).toMatchObject({ used: 0, allowed: 2, remaining: 2, last: false });
+    expect(s.timeouts.them).toMatchObject({ used: 0, allowed: 2, remaining: 2 });
+  });
+
+  it('counts each team separately and flags the last one', () => {
+    const m = createTestMatch();
+    m.push(timeoutCommand(m.ctx(), 'us'));
+    m.push(timeoutCommand(m.ctx(), 'them'));
+    m.push(timeoutCommand(m.ctx(), 'them'));
+    const s = m.state();
+    expect(s.timeouts.us).toMatchObject({ used: 1, remaining: 1, last: true });
+    expect(s.timeouts.them).toMatchObject({ used: 2, remaining: 0, last: false });
+    expect(s.timeouts.us.byPeriod).toEqual([1]);
+  });
+
+  it('refuses a timeout once the half quota is used', () => {
+    const m = createTestMatch();
+    m.push(timeoutCommand(m.ctx(), 'us'));
+    advance(m, 1); // Q2: still the first half
+    m.push(timeoutCommand(m.ctx(), 'us'));
+    expectCode(() => timeoutCommand(m.ctx(), 'us'), 'NO_TIMEOUTS_LEFT');
+    expect(m.state().timeouts.us.byPeriod).toEqual([1, 1]);
+  });
+
+  it('gives 3 new timeouts in the second half; unused ones are lost', () => {
+    const m = createTestMatch();
+    advance(m, 2); // Q3
+    expect(m.state().timeouts.us).toMatchObject({ used: 0, allowed: 3, remaining: 3 });
+    m.push(timeoutCommand(m.ctx(), 'us'));
+    advance(m, 1); // Q4: same half
+    expect(m.state().timeouts.us).toMatchObject({ used: 1, remaining: 2 });
+  });
+
+  it('gives 1 timeout per overtime', () => {
+    const m = createTestMatch();
+    advance(m, 3); // Q4, tied 0–0
+    m.push(timeoutCommand(m.ctx(), 'us'));
+    advance(m, 1); // OT1
+    expect(m.state().timeouts.us).toMatchObject({ used: 0, allowed: 1, remaining: 1 });
+    m.push(timeoutCommand(m.ctx(), 'us'));
+    expectCode(() => timeoutCommand(m.ctx(), 'us'), 'NO_TIMEOUTS_LEFT');
+    advance(m, 1); // OT2: a new one
+    expect(m.state().timeouts.us.remaining).toBe(1);
+  });
+
+  it('uses the same quotas per half with the two-halves format', () => {
+    const m = createTestMatch('halves');
+    expect(m.state().timeouts.us.allowed).toBe(2);
+    advance(m, 1);
+    expect(m.state().timeouts.us.allowed).toBe(3);
+  });
+
+  it('follows quotas set in the match rules', () => {
+    const m = createTestMatch();
+    m.match.rules = { ...m.match.rules, timeouts: { firstHalf: 1, secondHalf: 1, overtime: 0 } };
+    m.push(timeoutCommand(m.ctx(), 'them'));
+    expectCode(() => timeoutCommand(m.ctx(), 'them'), 'NO_TIMEOUTS_LEFT');
+  });
+
+  it('gives the timeout back when it is undone, and can move it to the other team', () => {
+    const m = createTestMatch();
+    const first = m.push(timeoutCommand(m.ctx(), 'us'));
+    m.push(undoLastCommand(m.ctx()));
+    expect(m.state().timeouts.us.remaining).toBe(2);
+    m.push(toggleVoidCommand(m.ctx(), first.id)); // restore it
+    m.push(amendCommand(m.ctx(), first.id, { team: 'them' }));
+    const s = m.state();
+    expect(s.timeouts.us.used).toBe(0);
+    expect(s.timeouts.them.used).toBe(1);
+  });
+
+  it('is refused once the game has ended', () => {
+    const m = createTestMatch();
+    m.push(opponentScoreCommand(m.ctx(), 2));
+    advance(m, 3);
+    m.push(endMatchCommand(m.ctx()));
+    expectCode(() => timeoutCommand(m.ctx(), 'us'), 'MATCH_ENDED');
+  });
+
+  it('leaves games without timeouts and without timeout rules unchanged', () => {
+    const m = createTestMatch();
+    m.match.rules = { ...m.match.rules, timeouts: undefined };
+    m.push(opponentScoreCommand(m.ctx(), 2));
+    const s = m.state();
+    expect(s.score).toEqual({ us: 0, them: 2 });
+    expect(s.timeouts.us).toMatchObject({ used: 0, allowed: 2, byPeriod: [0] });
+  });
+
+  it('accepts timeout events in the event schema', () => {
+    const m = createTestMatch();
+    const event = m.push(timeoutCommand(m.ctx(), 'them'));
+    expect(matchEventSchema.parse(event).type).toBe('timeout');
   });
 });

@@ -2,7 +2,7 @@
  * Tool descriptions sent to the model. Versioned on purpose: any change here can change
  * the agent's behaviour, so bump TOOL_DESCRIPTIONS_VERSION and re-run the model evaluation.
  */
-export const TOOL_DESCRIPTIONS_VERSION = '1.1.0';
+export const TOOL_DESCRIPTIONS_VERSION = '1.2.0';
 
 export const TOOL_DESCRIPTIONS = {
   list_matches:
@@ -12,7 +12,8 @@ export const TOOL_DESCRIPTIONS = {
   get_match_summary:
     'Box score of one game: final score, score by period, result, team shooting (2 pts, 3 pts, ' +
     'free throws, with percentages), every player line (points, shooting, fouls), largest lead ' +
-    'and deficit, players who fouled out, technical fouls. Without match_id: the most recent ' +
+    'and deficit, players who fouled out, technical fouls, timeouts taken by each team per ' +
+    'period. Without match_id: the most recent ' +
     'completed game.',
   get_team_stats:
     'Season figures over completed games: wins and losses, average points for and against, ' +
