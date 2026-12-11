@@ -4,7 +4,11 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Check, Play } from 'lucide-react';
 import { isValidJersey, sortRoster } from '@/core/roster';
-import { DEFAULT_TEAM_FOUL_LIMIT, type MatchFormat } from '@/core/schemas/match';
+import {
+  DEFAULT_PERIOD_MINUTES,
+  DEFAULT_TEAM_FOUL_LIMIT,
+  type MatchFormat,
+} from '@/core/schemas/match';
 import { matchRepository } from '@/db/matches';
 import { teamRepository } from '@/db/teams';
 import { errorKey } from '@/i18n';
@@ -41,6 +45,8 @@ export function MatchSetupPage() {
   const [venue, setVenue] = useState<'home' | 'away'>('home');
   const [format, setFormat] = useState<MatchFormat>('quarters');
   const [halfLimit, setHalfLimit] = useState(String(DEFAULT_TEAM_FOUL_LIMIT.halves));
+  /** Empty means the default for the format (10 or 20 minutes). */
+  const [periodMinutes, setPeriodMinutes] = useState('');
   // playerId -> jersey for this game (present when selected)
   const [selected, setSelected] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<{ opponent?: string; players?: string }>({});
@@ -94,6 +100,7 @@ export function MatchSetupPage() {
         players,
         teamFoulLimit:
           format === 'halves' ? Number(halfLimit) || DEFAULT_TEAM_FOUL_LIMIT.halves : undefined,
+        periodMinutes: Number(periodMinutes) || DEFAULT_PERIOD_MINUTES[format],
       });
       navigate(`/matches/${match.id}/live`, { replace: true });
     } catch (error) {
@@ -193,6 +200,17 @@ export function MatchSetupPage() {
               onChange={(e) => setHalfLimit(e.target.value)}
             />
           ) : null}
+          <TextField
+            label={t('setup.periodMinutes')}
+            hint={t('setup.periodMinutesHint')}
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={30}
+            placeholder={String(DEFAULT_PERIOD_MINUTES[format])}
+            value={periodMinutes}
+            onChange={(e) => setPeriodMinutes(e.target.value)}
+          />
         </Card>
 
         <Card>

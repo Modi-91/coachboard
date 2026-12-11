@@ -1,6 +1,12 @@
 import { DomainError } from '../errors';
 import { clampToHalfCourt, shotValueAt, type CourtPoint } from '../court/geometry';
-import type { FoulKind, Match, MatchEvent, NewMatchEvent } from '../schemas/match';
+import {
+  ON_COURT,
+  type FoulKind,
+  type Match,
+  type MatchEvent,
+  type NewMatchEvent,
+} from '../schemas/match';
 import { AMENDABLE, type MatchState, type PlayerLine } from './replay';
 
 /**
@@ -85,6 +91,25 @@ export function timeoutCommand(ctx: Ctx, team: 'us' | 'them'): NewMatchEvent {
   assertLive(ctx);
   if (ctx.state.timeouts[team].remaining <= 0) throw new DomainError('NO_TIMEOUTS_LEFT', { team });
   return { type: 'timeout', period: ctx.state.period, payload: { team } };
+}
+
+/** Players needed on court: 5, or the whole roster of the game when it has fewer. */
+export function lineupSize(match: Pick<Match, 'players'>): number {
+  return Math.min(ON_COURT, match.players.length);
+}
+
+/**
+ * Sets the players on court (the starting five, or a new five at a period break).
+ * Needs exactly `lineupSize` different players of this game, none of them fouled out.
+ */
+export function lineupCommand(ctx: Ctx, playerIds: readonly string[]): NewMatchEvent {
+  assertLive(ctx);
+  const ids = [...new Set(playerIds)];
+  if (ids.length !== playerIds.length || ids.length !== lineupSize(ctx.match)) {
+    throw new DomainError('INVALID_LINEUP', { count: ids.length });
+  }
+  ids.forEach((id) => activePlayer(ctx, id));
+  return { type: 'lineup', period: ctx.state.period, payload: { playerIds: ids } };
 }
 
 /** "−1" on a score. Refused when the score is already 0. */

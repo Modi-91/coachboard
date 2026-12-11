@@ -74,6 +74,10 @@ export interface MatchState {
   players: PlayerLine[];
   coach: { coachTechnicals: number; benchTechnicals: number; ejected: boolean };
   timeouts: { us: TeamTimeouts; them: TeamTimeouts };
+  /** Players on court, or null while no five has been set (lineups are optional). */
+  onCourt: string[] | null;
+  /** Players on court who fouled out: they must be substituted. */
+  mustSubOut: string[];
   /** All events, newest first, with their correction status. */
   history: HistoryItem[];
   /** What the "Next period" button may do. */
@@ -168,6 +172,7 @@ export function replay(
   const teamFoulsByPeriod = { us: [] as number[], them: [] as number[] };
   const coach = { coachTechnicals: 0, benchTechnicals: 0, ejected: false };
   const timeoutsByPeriod = { us: [] as number[], them: [] as number[] };
+  let onCourt: string[] | null = null;
   let period = 1;
   let ended = false;
   let lastUndoableId: string | null = null;
@@ -232,6 +237,9 @@ export function replay(
         break;
       case 'opponent_foul':
         addAt(teamFoulsByPeriod.them, foulPeriod, 1);
+        break;
+      case 'lineup':
+        onCourt = event.payload.playerIds.filter((id) => lines.has(id));
         break;
       case 'timeout':
         addAt(timeoutsByPeriod[payloadOf(event).team], event.period - 1, 1);
@@ -328,6 +336,8 @@ export function replay(
     players: [...lines.values()],
     coach,
     timeouts: { us: teamTimeouts(timeoutsByPeriod.us), them: teamTimeouts(timeoutsByPeriod.them) },
+    onCourt,
+    mustSubOut: (onCourt ?? []).filter((id) => lines.get(id)?.status === 'fouled_out'),
     history,
     nextPeriod,
     lastUndoableId,

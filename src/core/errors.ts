@@ -20,6 +20,7 @@ export const ERROR_CODES = [
   'EVENT_NOT_FOUND',
   'NO_PLAYERS_SELECTED',
   'NO_TIMEOUTS_LEFT',
+  'INVALID_LINEUP',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

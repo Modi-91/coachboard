@@ -53,6 +53,10 @@ export function describeEvent(
       return t('history.items.opponent_score', { points: event.payload.points });
     case 'opponent_foul':
       return t('history.items.opponent_foul');
+    case 'lineup':
+      return t('history.items.lineup', {
+        jerseys: event.payload.playerIds.map((id) => `#${jersey(id)}`).join(' '),
+      });
     case 'timeout': {
       const p = payload as typeof event.payload;
       return t('history.items.timeout', {

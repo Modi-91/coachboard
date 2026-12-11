@@ -1,4 +1,9 @@
-import { DEFAULT_TIMEOUTS, type MatchFormat, type MatchRules } from '../schemas/match';
+import {
+  DEFAULT_PERIOD_MINUTES,
+  DEFAULT_TIMEOUTS,
+  type MatchFormat,
+  type MatchRules,
+} from '../schemas/match';
 
 export function regulationPeriods(format: MatchFormat): number {
   return format === 'quarters' ? 4 : 2;
@@ -42,4 +47,16 @@ export function timeoutsAllowed(phase: number, rules: Pick<MatchRules, 'timeouts
   if (phase === 1) return quotas.firstHalf;
   if (phase === 2) return quotas.secondHalf;
   return quotas.overtime;
+}
+
+/** Length of a period in seconds: regulation periods, or overtimes. */
+export function periodSeconds(
+  period: number,
+  format: MatchFormat,
+  rules: Pick<MatchRules, 'periodMinutes' | 'overtimeMinutes'>,
+): number {
+  const minutes = isOvertime(period, format)
+    ? rules.overtimeMinutes
+    : (rules.periodMinutes ?? DEFAULT_PERIOD_MINUTES[format]);
+  return minutes * 60;
 }

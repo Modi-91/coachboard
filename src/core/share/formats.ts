@@ -10,11 +10,11 @@ import { trainingPlanSchema } from '../schemas/training';
  * is merged. AI keys and device settings are never part of any of them.
  */
 /**
- * Version 2 adds timeout events to games. Older versions are still read: every change is
- * additive, and a device running an older app answers "newer version" to a version 2 file
- * instead of failing on an unknown event.
+ * Version 2 adds timeout events to games, version 3 lineup events. Older versions are
+ * still read: every change is additive, and a device running an older app answers "newer
+ * version" to a newer file instead of failing on an unknown event.
  */
-export const SHARE_SCHEMA_VERSION = 2;
+export const SHARE_SCHEMA_VERSION = 3;
 
 export const MATCH_FILE_FORMAT = 'coachboard-match';
 export const TEAM_FILE_FORMAT = 'coachboard-team';

@@ -1,4 +1,4 @@
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useMatch } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { BarChart3, BookOpen, Settings, Sparkles, Trophy, Users } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -40,6 +40,10 @@ export function AppShell() {
     },
   ];
 
+  // Live entry is a focus screen on phones: no bottom bar, so the whole bench view fits
+  // on one screen ("Games" at the top of the page leads back).
+  const focus = useMatch('/matches/:matchId/live') !== null;
+
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[240px_1fr]">
       <a
@@ -79,7 +83,10 @@ export function AppShell() {
       <div className="flex min-h-dvh flex-col">
         <main
           id="main"
-          className="safe-top mx-auto w-full max-w-5xl flex-1 px-4 pt-4 pb-28 sm:px-6 lg:pt-8 lg:pb-10"
+          className={cn(
+            'safe-top mx-auto w-full max-w-5xl flex-1 px-4 pt-4 sm:px-6 lg:pt-8 lg:pb-10',
+            focus ? 'safe-bottom pb-4' : 'pb-28',
+          )}
         >
           <InstallBanner />
           <BackupReminder />
@@ -88,7 +95,10 @@ export function AppShell() {
 
         <nav
           aria-label={t('nav.main')}
-          className="safe-bottom border-border bg-surface/95 fixed inset-x-0 bottom-0 z-40 border-t backdrop-blur lg:hidden"
+          className={cn(
+            'safe-bottom border-border bg-surface/95 fixed inset-x-0 bottom-0 z-40 border-t backdrop-blur lg:hidden',
+            focus && 'hidden',
+          )}
         >
           <ul className="mx-auto grid max-w-md auto-cols-fr grid-flow-col">
             {items.map((item) => (

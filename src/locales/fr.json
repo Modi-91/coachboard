@@ -135,7 +135,8 @@
     "NOTHING_TO_UNDO": "Il n'y a rien à annuler.",
     "EVENT_NOT_FOUND": "Action introuvable.",
     "NO_PLAYERS_SELECTED": "Sélectionnez au moins un joueur.",
-    "NO_TIMEOUTS_LEFT": "Cette équipe n'a plus de temps-mort dans cette mi-temps ou prolongation."
+    "NO_TIMEOUTS_LEFT": "Cette équipe n'a plus de temps-mort dans cette mi-temps ou prolongation.",
+    "INVALID_LINEUP": "Choisissez exactement cinq joueurs différents de ce match."
   },
   "periods": {
     "Q": "QT{{n}}",
@@ -201,7 +202,9 @@
     "duplicate": "Le numéro {{jersey}} est utilisé deux fois.",
     "start": "Commencer le match",
     "noPlayers": "Cette équipe n'a pas encore de joueurs.",
-    "addPlayers": "Ajouter des joueurs"
+    "addPlayers": "Ajouter des joueurs",
+    "periodMinutes": "Durée d'une période (minutes)",
+    "periodMinutesHint": "Sert à compter le temps de jeu. FIBA : 10 par quart-temps."
   },
   "live": {
     "tapCourt": "Touchez le terrain à l'endroit du tir",
@@ -270,7 +273,8 @@
       "undone": "Action annulée",
       "end": "Match terminé",
       "timeout_one": "Temps-mort {{team}} · {{count}} restant",
-      "timeout_other": "Temps-mort {{team}} · {{count}} restants"
+      "timeout_other": "Temps-mort {{team}} · {{count}} restants",
+      "lineup": "Sur le terrain : {{jerseys}}"
     },
     "undoToast": "Annuler",
     "timeout": "Temps-mort",
@@ -279,7 +283,15 @@
     "timeoutsLeft_one": "{{count}} restant",
     "timeoutsLeft_other": "{{count}} restants",
     "timeoutsLeftLabel_one": "{{label}} : {{count}} temps-mort restant",
-    "timeoutsLeftLabel_other": "{{label}} : {{count}} temps-morts restants"
+    "timeoutsLeftLabel_other": "{{label}} : {{count}} temps-morts restants",
+    "lineupButton": "Terrain",
+    "startingFiveTitle": "Cinq de départ",
+    "lineupTitle": "Joueurs sur le terrain",
+    "lineupHint": "Touchez les joueurs sur le terrain : {{count}}/{{size}}",
+    "lineupSkip": "Passer",
+    "lineupSave": "Valider",
+    "showBench": "Banc ({{count}})",
+    "benchPlayers": "Banc"
   },
   "history": {
     "title": "Historique",
@@ -303,7 +315,8 @@
       "void": "Annulation : {{target}}",
       "amend": "Correction : {{target}}",
       "match_end": "Fin du match",
-      "timeout": "Temps-mort · {{team}}"
+      "timeout": "Temps-mort · {{team}}",
+      "lineup": "Sur le terrain : {{jerseys}}"
     },
     "editTitle": "Modifier l'action",
     "made": "marqué",
