@@ -16,6 +16,11 @@ export const matchRulesSchema = z.object({
   teamFoulLimit: z.number().int().min(1).max(20).default(4),
   overtimeMinutes: z.number().int().min(1).max(10).default(5),
   /**
+   * Length of a regulation period, used for playing time (FIBA: 10 minutes per quarter).
+   * Optional: older games fall back to `DEFAULT_PERIOD_MINUTES`.
+   */
+  periodMinutes: z.number().int().min(1).max(30).optional(),
+  /**
    * Timeouts per team (FIBA: 2 in the first half, 3 in the second, 1 per overtime; unused
    * ones are lost). Optional: games recorded before timeouts existed have no value here.
    */
@@ -31,6 +36,11 @@ export type MatchRules = z.infer<typeof matchRulesSchema>;
 
 export type TimeoutRules = NonNullable<MatchRules['timeouts']>;
 export const DEFAULT_TIMEOUTS: TimeoutRules = { firstHalf: 2, secondHalf: 3, overtime: 1 };
+
+export const DEFAULT_PERIOD_MINUTES: Record<MatchFormat, number> = { quarters: 10, halves: 20 };
+
+/** Players on court at the same time. */
+export const ON_COURT = 5;
 
 export const DEFAULT_TEAM_FOUL_LIMIT: Record<MatchFormat, number> = { quarters: 4, halves: 7 };
 
@@ -129,6 +139,12 @@ export const matchEventSchema = z.discriminatedUnion('type', [
     payload: z.object({ points: z.union([z.literal(1), z.literal(2), z.literal(3)]) }),
   }),
   z.object({ ...base, type: z.literal('opponent_foul'), payload: z.object({}) }),
+  /** The players on court: the starting five, or a new five set at any time. */
+  z.object({
+    ...base,
+    type: z.literal('lineup'),
+    payload: z.object({ playerIds: z.array(z.uuid()).min(1).max(ON_COURT) }),
+  }),
   z.object({
     ...base,
     type: z.literal('timeout'),

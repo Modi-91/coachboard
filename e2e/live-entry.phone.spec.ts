@@ -17,7 +17,21 @@ test('records a whole game live on a phone', async ({ page }) => {
   await page.getByLabel('Opponent').fill('Paris Tech');
   await page.getByRole('button', { name: 'Select all' }).click();
   await page.getByRole('button', { name: 'Start the game' }).click();
+
+  // A new game opens on the starting five: four picked, the button waits for the fifth.
+  const five = page.getByRole('dialog', { name: 'Starting five' });
+  for (const jersey of ['7', '12', '4', '9']) {
+    await five.getByRole('button', { name: new RegExp(`^#${jersey} `) }).click();
+  }
+  await expect(five.getByText('Tap the players on court: 4/5')).toBeVisible();
+  await expect(five.getByRole('button', { name: 'Confirm' })).toBeDisabled();
+  await five.getByRole('button', { name: /^#15 / }).click();
+  await five.getByRole('button', { name: 'Confirm' }).click();
   await expect(page.getByText('Tap the court where the shot was taken')).toBeVisible();
+
+  // The whole bench view fits on the phone screen: nothing to scroll.
+  const overflow = await page.evaluate('document.documentElement.scrollHeight - innerHeight');
+  expect(overflow).toBeLessThanOrEqual(0);
 
   // Corner three (6.60 m line): 3 points for #7.
   await tapCourt(page, 7.1, 0.9);

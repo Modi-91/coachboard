@@ -12,7 +12,7 @@
   <img src="docs/media/playbook.gif" alt="An animated play from the playbook" width="260" />
 </p>
 
-- **Live game entry** designed for the bench: tap the court where the shot was taken, pick the player, made or missed. Free throws, personal, technical and unsportsmanlike fouls, coach and bench technicals, opponent points, timeouts with the FIBA quotas, a one-tap "−1" correction, undo, overtime, team-foul and 4-foul alerts.
+- **Live game entry** designed for the bench: tap the court where the shot was taken, pick the player, made or missed. Free throws, personal, technical and unsportsmanlike fouls, coach and bench technicals, opponent points, the starting five and the players on court, timeouts with the FIBA quotas, a one-tap "−1" correction, undo, overtime, team-foul and 4-foul alerts.
 - **Stats and shot charts**: box scores, score by period, shooting by zone, player trends and a season dashboard.
 - **Playbook editor**: FIBA court, drag-and-drop players and ball, move / pass / dribble / screen arrows, several steps per play with an animated playback, PNG export.
 - **AI assistant** that calls typed tools over your data, cites every figure it uses, and runs with the provider and key you choose (Claude, OpenAI, any OpenAI-compatible API, or a free local model with Ollama).

@@ -2,6 +2,7 @@ import { DomainError } from '@/core/errors';
 import { newId } from '@/core/ids';
 import { sortEvents } from '@/core/events/order';
 import {
+  DEFAULT_PERIOD_MINUTES,
   DEFAULT_TEAM_FOUL_LIMIT,
   matchEventSchema,
   matchRulesSchema,
@@ -26,6 +27,7 @@ export interface NewMatchInput {
   format: MatchFormat;
   players: MatchPlayer[];
   teamFoulLimit?: number;
+  periodMinutes?: number;
 }
 
 export function createMatchRepository(db: CoachBoardDB = defaultDb) {
@@ -51,6 +53,7 @@ export function createMatchRepository(db: CoachBoardDB = defaultDb) {
         players: input.players,
         rules: matchRulesSchema.parse({
           teamFoulLimit: input.teamFoulLimit ?? DEFAULT_TEAM_FOUL_LIMIT[input.format],
+          periodMinutes: input.periodMinutes ?? DEFAULT_PERIOD_MINUTES[input.format],
         }),
         status: 'live',
         editorDeviceId: deviceId,

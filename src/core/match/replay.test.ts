@@ -9,6 +9,8 @@ import {
   endMatchCommand,
   foulCommand,
   freeThrowCommand,
+  lineupCommand,
+  lineupSize,
   minusOneOpponentFoulCommand,
   minusOnePlayerFoulCommand,
   minusOnePointCommand,
@@ -20,7 +22,7 @@ import {
   toggleVoidCommand,
   undoLastCommand,
 } from './commands';
-import { periodInfo, teamFoulPeriod } from './periods';
+import { periodInfo, periodSeconds, teamFoulPeriod } from './periods';
 import { createTestMatch } from './testing';
 
 const corner3 = { x: 7, y: 0.8 };
@@ -497,5 +499,105 @@ describe('timeouts', () => {
     const m = createTestMatch();
     const event = m.push(timeoutCommand(m.ctx(), 'them'));
     expect(matchEventSchema.parse(event).type).toBe('timeout');
+  });
+});
+
+describe('players on court', () => {
+  const ids = (m: ReturnType<typeof createTestMatch>, n: number) =>
+    m.players.slice(0, n).map((p) => p.playerId);
+
+  it('has no five until the coach sets one: entry works as before', () => {
+    const m = createTestMatch();
+    m.push(shotCommand(m.ctx(), { playerId: m.players[5]!.playerId, point: layup, made: true }));
+    const s = m.state();
+    expect(s.onCourt).toBeNull();
+    expect(s.mustSubOut).toEqual([]);
+    expect(s.score.us).toBe(2);
+  });
+
+  it('sets the starting five, and a new five replaces it', () => {
+    const m = createTestMatch();
+    m.push(lineupCommand(m.ctx(), ids(m, 5)));
+    expect(m.state().onCourt).toEqual(ids(m, 5));
+    const next = m.players.slice(1, 6).map((p) => p.playerId);
+    m.push(lineupCommand(m.ctx(), next));
+    expect(m.state().onCourt).toEqual(next);
+  });
+
+  it('keeps the five on court when the period changes', () => {
+    const m = createTestMatch();
+    m.push(lineupCommand(m.ctx(), ids(m, 5)));
+    m.push(advancePeriodCommand(m.ctx()));
+    expect(m.state().onCourt).toEqual(ids(m, 5));
+  });
+
+  it('needs exactly five different players of the game', () => {
+    const m = createTestMatch();
+    expectCode(() => lineupCommand(m.ctx(), ids(m, 4)), 'INVALID_LINEUP');
+    expectCode(() => lineupCommand(m.ctx(), ids(m, 6)), 'INVALID_LINEUP');
+    const [a] = ids(m, 1);
+    expectCode(() => lineupCommand(m.ctx(), [...ids(m, 4), a!]), 'INVALID_LINEUP');
+    expectCode(
+      () => lineupCommand(m.ctx(), [...ids(m, 4), '00000000-0000-4000-8000-00000000dead']),
+      'PLAYER_NOT_IN_MATCH',
+    );
+  });
+
+  it('puts the whole roster on court when the game has fewer than five players', () => {
+    const m = createTestMatch('quarters', 4);
+    expect(lineupSize(m.match)).toBe(4);
+    m.push(lineupCommand(m.ctx(), ids(m, 4)));
+    expect(m.state().onCourt).toHaveLength(4);
+  });
+
+  it('refuses a fouled-out player, and flags one who fouls out on court', () => {
+    const m = createTestMatch();
+    const p = m.players[0]!.playerId;
+    m.push(lineupCommand(m.ctx(), ids(m, 5)));
+    m.push(foulCommand(m.ctx(), { playerId: p, kind: 'disqualifying' }));
+    expect(m.state().mustSubOut).toEqual([p]);
+    expectCode(() => lineupCommand(m.ctx(), ids(m, 5)), 'PLAYER_FOULED_OUT');
+    m.push(
+      lineupCommand(
+        m.ctx(),
+        m.players.slice(1, 6).map((x) => x.playerId),
+      ),
+    );
+    expect(m.state().mustSubOut).toEqual([]);
+  });
+
+  it('goes back to the previous five when a lineup is undone', () => {
+    const m = createTestMatch();
+    m.push(lineupCommand(m.ctx(), ids(m, 5)));
+    m.push(
+      lineupCommand(
+        m.ctx(),
+        m.players.slice(1, 6).map((x) => x.playerId),
+      ),
+    );
+    m.push(undoLastCommand(m.ctx()));
+    expect(m.state().onCourt).toEqual(ids(m, 5));
+    m.push(undoLastCommand(m.ctx()));
+    expect(m.state().onCourt).toBeNull();
+  });
+
+  it('accepts lineup events in the event schema', () => {
+    const m = createTestMatch();
+    expect(matchEventSchema.parse(m.push(lineupCommand(m.ctx(), ids(m, 5)))).type).toBe('lineup');
+  });
+});
+
+describe('period length', () => {
+  it('defaults to 10 minutes per quarter, 20 per half and the overtime length', () => {
+    const rules = { overtimeMinutes: 5 };
+    expect(periodSeconds(1, 'quarters', rules)).toBe(600);
+    expect(periodSeconds(2, 'halves', rules)).toBe(1200);
+    expect(periodSeconds(5, 'quarters', rules)).toBe(300);
+    expect(periodSeconds(3, 'halves', rules)).toBe(300);
+  });
+
+  it('follows the length set for the game', () => {
+    expect(periodSeconds(1, 'quarters', { periodMinutes: 8, overtimeMinutes: 4 })).toBe(480);
+    expect(periodSeconds(5, 'quarters', { periodMinutes: 8, overtimeMinutes: 4 })).toBe(240);
   });
 });

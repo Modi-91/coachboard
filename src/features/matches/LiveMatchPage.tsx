@@ -13,6 +13,7 @@ import {
   Minus,
   Timer,
   Undo2,
+  Users,
   Whistle,
   X,
 } from 'lucide-react';
@@ -23,6 +24,8 @@ import {
   endMatchCommand,
   foulCommand,
   freeThrowCommand,
+  lineupCommand,
+  lineupSize,
   minusOneOpponentFoulCommand,
   minusOnePlayerFoulCommand,
   minusOnePointCommand,
@@ -64,6 +67,7 @@ type Flow =
   | { kind: 'foul'; playerId?: string }
   | { kind: 'bench' }
   | { kind: 'timeout' }
+  | { kind: 'lineup' }
   | { kind: 'minus'; what?: 'point' | 'foul'; team?: 'us' | 'them' }
   | { kind: 'history' }
   | null;
@@ -91,7 +95,12 @@ function LiveEntry({ match, state, readOnly, run }: NonNullable<ReturnType<typeo
   const toast = useToast();
   const navigate = useNavigate();
   const { settings } = useSettings();
-  const [flow, setFlow] = useState<Flow>(null);
+  // A new game opens on the starting five; skipping it keeps the usual entry.
+  const [flow, setFlow] = useState<Flow>(() =>
+    !readOnly && !state.ended && state.onCourt === null && state.history.length === 0
+      ? { kind: 'lineup' }
+      : null,
+  );
   const [handingOff, setHandingOff] = useState(false);
   const [courtRef, courtWidth] = useElementWidth<HTMLDivElement>();
   const locked = readOnly || state.ended;
@@ -127,6 +136,7 @@ function LiveEntry({ match, state, readOnly, run }: NonNullable<ReturnType<typeo
   };
 
   const jersey = (playerId: string) => jerseyOf(match, playerId);
+  const hasShots = state.history.some((item) => item.event.type === 'shot');
   const line = (playerId: string) => state.players.find((p) => p.playerId === playerId);
 
   const foulMessage = (playerId: string, kind: FoulKind) => {
@@ -162,6 +172,15 @@ function LiveEntry({ match, state, readOnly, run }: NonNullable<ReturnType<typeo
           {t('matches.title')}
         </Link>
         <div className="flex gap-1">
+          {!locked ? (
+            <ToolbarButton
+              onClick={() => setFlow({ kind: 'lineup' })}
+              icon={<Users className="size-5" aria-hidden />}
+              warning={state.mustSubOut.length > 0}
+            >
+              {t('live.lineupButton')}
+            </ToolbarButton>
+          ) : null}
           {!readOnly && !state.ended ? (
             <ToolbarButton
               onClick={() => setHandingOff(true)}
@@ -197,7 +216,11 @@ function LiveEntry({ match, state, readOnly, run }: NonNullable<ReturnType<typeo
       ) : null}
       {handingOff ? <HandoffDialog match={match} onClose={() => setHandingOff(false)} /> : null}
 
-      <div ref={courtRef} className="rounded-card overflow-hidden">
+      <div
+        ref={courtRef}
+        className="rounded-card relative mx-auto w-full overflow-hidden"
+        style={{ maxWidth: COURT_MAX_WIDTH }}
+      >
         <HalfCourt
           width={courtWidth}
           themeKey={settings.theme}
@@ -221,10 +244,12 @@ function LiveEntry({ match, state, readOnly, run }: NonNullable<ReturnType<typeo
               : (point) => setFlow({ kind: 'shot', point, value: shotValueAt(point) })
           }
         />
+        {!locked && !hasShots ? (
+          <p className="bg-bg/75 text-text pointer-events-none absolute inset-x-3 bottom-3 rounded-xl px-3 py-2 text-center text-sm font-medium">
+            {t('live.tapCourt')}
+          </p>
+        ) : null}
       </div>
-      {!locked ? (
-        <p className="text-muted -mt-1 text-center text-sm">{t('live.tapCourt')}</p>
-      ) : null}
 
       <div
         className={cn('grid grid-cols-12 gap-2', locked && 'pointer-events-none opacity-40')}
@@ -356,6 +381,7 @@ function LiveEntry({ match, state, readOnly, run }: NonNullable<ReturnType<typeo
             {!flow.playerId ? (
               <PlayerGrid
                 players={state.players}
+                onCourt={state.onCourt}
                 onPick={(playerId) => setFlow({ ...flow, playerId })}
               />
             ) : (
@@ -444,6 +470,7 @@ function LiveEntry({ match, state, readOnly, run }: NonNullable<ReturnType<typeo
             {!flow.playerId ? (
               <PlayerGrid
                 players={state.players}
+                onCourt={state.onCourt}
                 onPick={(playerId) => setFlow({ ...flow, playerId })}
               />
             ) : (
@@ -475,6 +502,7 @@ function LiveEntry({ match, state, readOnly, run }: NonNullable<ReturnType<typeo
             {!flow.playerId ? (
               <PlayerGrid
                 players={state.players}
+                onCourt={state.onCourt}
                 onPick={(playerId) => setFlow({ ...flow, playerId })}
               />
             ) : (
@@ -567,6 +595,31 @@ function LiveEntry({ match, state, readOnly, run }: NonNullable<ReturnType<typeo
             })}
           </div>
         </DialogBody>
+      </Dialog>
+
+      <Dialog
+        open={flow?.kind === 'lineup'}
+        onClose={() => setFlow(null)}
+        title={state.onCourt ? t('live.lineupTitle') : t('live.startingFiveTitle')}
+      >
+        {flow?.kind === 'lineup' ? (
+          <DialogBody>
+            <LineupPicker
+              state={state}
+              size={lineupSize(match)}
+              onSkip={state.onCourt ? undefined : () => setFlow(null)}
+              onSave={(playerIds) =>
+                act(
+                  (c) => lineupCommand(c, playerIds),
+                  () =>
+                    t('live.recorded.lineup', {
+                      jerseys: playerIds.map((id) => `#${jersey(id)}`).join(' '),
+                    }),
+                )
+              }
+            />
+          </DialogBody>
+        ) : null}
       </Dialog>
 
       <MinusOneDialog flow={flow} setFlow={setFlow} match={match} state={state} act={act} />
@@ -682,6 +735,53 @@ function MinusOneDialog({
 }
 
 /**
+ * Picks the players on court: tap to select or unselect, then validate once the five is
+ * complete. Fouled-out players cannot be picked.
+ */
+function LineupPicker({
+  state,
+  size,
+  onSave,
+  onSkip,
+}: {
+  state: MatchState;
+  size: number;
+  onSave: (playerIds: string[]) => void;
+  onSkip?: () => void;
+}) {
+  const { t } = useTranslation();
+  const [selected, setSelected] = useState<string[]>(() =>
+    (state.onCourt ?? []).filter((id) => !state.mustSubOut.includes(id)),
+  );
+  const toggle = (id: string) =>
+    setSelected((current) =>
+      current.includes(id)
+        ? current.filter((x) => x !== id)
+        : current.length < size
+          ? [...current, id]
+          : current,
+    );
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="text-muted text-sm" aria-live="polite">
+        {t('live.lineupHint', { count: selected.length, size })}
+      </p>
+      <PlayerGrid players={state.players} selectedIds={selected} onPick={toggle} />
+      <div className={cn('grid gap-3', onSkip ? 'grid-cols-2' : 'grid-cols-1')}>
+        {onSkip ? (
+          <Button size="lg" variant="secondary" onClick={onSkip}>
+            {t('live.lineupSkip')}
+          </Button>
+        ) : null}
+        <Button size="lg" disabled={selected.length !== size} onClick={() => onSave(selected)}>
+          {t('live.lineupSave')}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/**
  * Two taps: how many free throws (1, 2 or 3), then how many went in.
  * The count is asked first because it is known before the shots are taken.
  */
@@ -789,6 +889,13 @@ function ResultButton({
 
 const SPAN = { 3: 'col-span-3', 4: 'col-span-4' } as const;
 
+/**
+ * The live screen must fit a phone without scrolling: the court takes what the other
+ * blocks leave (toolbar, scoreboard, 3 rows of actions, period button, paddings: about
+ * 500 px), down to 260 px wide. The half court is 0.94 times as high as it is wide.
+ */
+const COURT_MAX_WIDTH = 'max(260px, calc((100dvh - 500px) / 0.94))';
+
 function ActionButton({
   children,
   onClick,
@@ -817,7 +924,7 @@ function ActionButton({
       }}
       className={cn(
         SPAN[span],
-        'flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-2xl border px-1 text-sm leading-tight font-semibold transition-transform active:scale-95 disabled:opacity-40',
+        'flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl border px-1 text-sm leading-tight font-semibold transition-transform active:scale-95 disabled:opacity-40',
         tone === 'accent'
           ? 'border-accent/50 bg-accent/12 text-text'
           : tone === 'warning'
@@ -835,20 +942,25 @@ function ToolbarButton({
   children,
   onClick,
   icon,
+  warning = false,
 }: {
   children: string;
   onClick: () => void;
   icon: ReactNode;
+  warning?: boolean;
 }) {
   return (
     <button
       type="button"
       aria-label={children}
       onClick={onClick}
-      className="text-muted hover:bg-surface-2 hover:text-text inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold"
+      className={cn(
+        'hover:bg-surface-2 hover:text-text inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold',
+        warning ? 'text-warning animate-pulse' : 'text-muted',
+      )}
     >
       {icon}
-      <span className="hidden min-[400px]:inline">{children}</span>
+      <span className="hidden sm:inline">{children}</span>
     </button>
   );
 }

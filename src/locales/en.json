@@ -135,7 +135,8 @@
     "NOTHING_TO_UNDO": "There is nothing to undo.",
     "EVENT_NOT_FOUND": "Action not found.",
     "NO_PLAYERS_SELECTED": "Select at least one player.",
-    "NO_TIMEOUTS_LEFT": "This team has no timeout left in this half or overtime."
+    "NO_TIMEOUTS_LEFT": "This team has no timeout left in this half or overtime.",
+    "INVALID_LINEUP": "Pick exactly five different players of this game."
   },
   "periods": {
     "Q": "Q{{n}}",
@@ -201,7 +202,9 @@
     "duplicate": "Number {{jersey}} is used twice.",
     "start": "Start the game",
     "noPlayers": "This team has no players yet.",
-    "addPlayers": "Add players"
+    "addPlayers": "Add players",
+    "periodMinutes": "Period length (minutes)",
+    "periodMinutesHint": "Used to count playing time. FIBA: 10 per quarter."
   },
   "live": {
     "tapCourt": "Tap the court where the shot was taken",
@@ -270,7 +273,8 @@
       "undone": "Action undone",
       "end": "Game over",
       "timeout_one": "Timeout {{team}} · {{count}} left",
-      "timeout_other": "Timeout {{team}} · {{count}} left"
+      "timeout_other": "Timeout {{team}} · {{count}} left",
+      "lineup": "On court: {{jerseys}}"
     },
     "undoToast": "Undo",
     "timeout": "Timeout",
@@ -279,7 +283,15 @@
     "timeoutsLeft_one": "{{count}} left",
     "timeoutsLeft_other": "{{count}} left",
     "timeoutsLeftLabel_one": "{{label}}: {{count}} timeout left",
-    "timeoutsLeftLabel_other": "{{label}}: {{count}} timeouts left"
+    "timeoutsLeftLabel_other": "{{label}}: {{count}} timeouts left",
+    "lineupButton": "On court",
+    "startingFiveTitle": "Starting five",
+    "lineupTitle": "Players on court",
+    "lineupHint": "Tap the players on court: {{count}}/{{size}}",
+    "lineupSkip": "Skip",
+    "lineupSave": "Confirm",
+    "showBench": "Bench ({{count}})",
+    "benchPlayers": "Bench"
   },
   "history": {
     "title": "History",
@@ -303,7 +315,8 @@
       "void": "Cancel: {{target}}",
       "amend": "Correction: {{target}}",
       "match_end": "End of game",
-      "timeout": "Timeout · {{team}}"
+      "timeout": "Timeout · {{team}}",
+      "lineup": "On court: {{jerseys}}"
     },
     "editTitle": "Edit action",
     "made": "made",

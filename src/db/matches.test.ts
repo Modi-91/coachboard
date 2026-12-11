@@ -53,6 +53,10 @@ describe('match repository', () => {
     expect(q.status).toBe('live');
     const h = await matches.createMatch({ ...input, format: 'halves' });
     expect(h.rules.teamFoulLimit).toBe(7);
+    expect(q.rules.periodMinutes).toBe(10);
+    expect(h.rules.periodMinutes).toBe(20);
+    const short = await matches.createMatch({ ...input, periodMinutes: 8 });
+    expect(short.rules.periodMinutes).toBe(8);
   });
 
   it('refuses two players with the same number in a game', async () => {
