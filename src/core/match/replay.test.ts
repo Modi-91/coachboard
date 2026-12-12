@@ -18,6 +18,7 @@ import {
   opponentScoreCommand,
   playersWithFouls,
   shotCommand,
+  substitutionCommand,
   timeoutCommand,
   toggleVoidCommand,
   undoLastCommand,
@@ -599,5 +600,190 @@ describe('period length', () => {
   it('follows the length set for the game', () => {
     expect(periodSeconds(1, 'quarters', { periodMinutes: 8, overtimeMinutes: 4 })).toBe(480);
     expect(periodSeconds(5, 'quarters', { periodMinutes: 8, overtimeMinutes: 4 })).toBe(240);
+  });
+});
+
+describe('substitutions, playing time and plus-minus', () => {
+  /** A game with 7 players and the first five on court. */
+  const setup = (format: 'quarters' | 'halves' = 'quarters') => {
+    const m = createTestMatch(format, 7);
+    const id = (i: number) => m.players[i]!.playerId;
+    m.push(lineupCommand(m.ctx(), [0, 1, 2, 3, 4].map(id)));
+    const line = (i: number) => m.state().players.find((p) => p.playerId === id(i))!;
+    return { m, id, line };
+  };
+
+  it('has no playing time or plus-minus when no five was set', () => {
+    const m = createTestMatch();
+    m.push(shotCommand(m.ctx(), { playerId: m.players[0]!.playerId, point: layup, made: true }));
+    const line = m.state().players[0]!;
+    expect(line.seconds).toBeNull();
+    expect(line.plusMinus).toBeNull();
+    expect(m.state().lineups).toEqual([]);
+  });
+
+  it('starts each period at its full length and only runs down', () => {
+    const { m, id } = setup();
+    expect(m.state().clock).toBe(600);
+    m.push(substitutionCommand(m.ctx(), { remaining: 452, inIds: [id(5)], outIds: [id(0)] }));
+    expect(m.state().clock).toBe(452);
+    expectCode(
+      () => substitutionCommand(m.ctx(), { remaining: 500, inIds: [id(0)], outIds: [id(5)] }),
+      'INVALID_REMAINING_TIME',
+    );
+    m.push(advancePeriodCommand(m.ctx()));
+    expect(m.state().clock).toBe(600);
+  });
+
+  it('swaps players in and out, several at once', () => {
+    const { m, id } = setup();
+    m.push(
+      substitutionCommand(m.ctx(), {
+        remaining: 300,
+        inIds: [id(5), id(6)],
+        outIds: [id(0), id(1)],
+      }),
+    );
+    expect([...m.state().onCourt!].sort()).toEqual([2, 3, 4, 5, 6].map(id).sort());
+  });
+
+  it('refuses substitutions that do not fit what is on court', () => {
+    const { m, id } = setup();
+    const sub = (inIds: string[], outIds: string[]) => () =>
+      substitutionCommand(m.ctx(), { remaining: 300, inIds, outIds });
+    expectCode(sub([id(5)], [id(0), id(1)]), 'INVALID_SUBSTITUTION'); // 1 in, 2 out
+    expectCode(sub([id(5)], [id(6)]), 'INVALID_SUBSTITUTION'); // out from the bench
+    expectCode(sub([id(1)], [id(0)]), 'INVALID_SUBSTITUTION'); // in from the court
+    expectCode(sub([], []), 'INVALID_SUBSTITUTION');
+    const fresh = createTestMatch('quarters', 7);
+    expectCode(
+      () =>
+        substitutionCommand(fresh.ctx(), {
+          remaining: 300,
+          inIds: [fresh.players[5]!.playerId],
+          outIds: [fresh.players[0]!.playerId],
+        }),
+      'INVALID_LINEUP',
+    );
+  });
+
+  it('takes a fouled-out player off and never lets them back in', () => {
+    const { m, id } = setup();
+    m.push(foulCommand(m.ctx(), { playerId: id(0), kind: 'disqualifying' }));
+    expect(m.state().mustSubOut).toEqual([id(0)]);
+    m.push(substitutionCommand(m.ctx(), { remaining: 400, inIds: [id(5)], outIds: [id(0)] }));
+    expect(m.state().mustSubOut).toEqual([]);
+    expectCode(
+      () => substitutionCommand(m.ctx(), { remaining: 300, inIds: [id(0)], outIds: [id(5)] }),
+      'PLAYER_FOULED_OUT',
+    );
+  });
+
+  it('counts the seconds played across periods, overtime included', () => {
+    const { m, id, line } = setup();
+    // Q1: #0 out at 6:00 for #5. Q2: #5 out at 2:00 for #0.
+    m.push(substitutionCommand(m.ctx(), { remaining: 360, inIds: [id(5)], outIds: [id(0)] }));
+    m.push(advancePeriodCommand(m.ctx()));
+    m.push(substitutionCommand(m.ctx(), { remaining: 120, inIds: [id(0)], outIds: [id(5)] }));
+    m.push(advancePeriodCommand(m.ctx()));
+    m.push(advancePeriodCommand(m.ctx()));
+    m.push(advancePeriodCommand(m.ctx())); // 0–0 after Q4: overtime of 5 minutes
+    m.push(shotCommand(m.ctx(), { playerId: id(1), point: layup, made: true }));
+    m.push(endMatchCommand(m.ctx()));
+    // #0: 4:00 in Q1, 2:00 in Q2, all of Q3, Q4 and OT.
+    expect(line(0).seconds).toBe(240 + 120 + 600 + 600 + 300);
+    // #5: 6:00 in Q1, 8:00 in Q2.
+    expect(line(5).seconds).toBe(360 + 480);
+    expect(line(1).seconds).toBe(4 * 600 + 300);
+    expect(line(6).seconds).toBe(0);
+    const total = m.state().players.reduce((sum, p) => sum + (p.seconds ?? 0), 0);
+    expect(total).toBe(5 * (4 * 600 + 300));
+  });
+
+  it('does not count time after the last known moment while the game is live', () => {
+    const { m, id, line } = setup();
+    m.push(substitutionCommand(m.ctx(), { remaining: 420, inIds: [id(5)], outIds: [id(0)] }));
+    expect(line(0).seconds).toBe(180);
+    expect(line(5).seconds).toBe(0);
+    expect(line(1).seconds).toBe(180);
+  });
+
+  it('follows the period length set for the game', () => {
+    const m = createTestMatch('quarters', 5);
+    m.match.rules = { ...m.match.rules, periodMinutes: 8 };
+    m.push(
+      lineupCommand(
+        m.ctx(),
+        m.players.map((p) => p.playerId),
+      ),
+    );
+    expect(m.state().clock).toBe(480);
+    m.push(advancePeriodCommand(m.ctx()));
+    expect(m.state().players[0]!.seconds).toBe(480);
+  });
+
+  it('computes plus-minus from the points scored on court, "−1" corrections included', () => {
+    const { m, id, line } = setup();
+    m.push(shotCommand(m.ctx(), { playerId: id(1), point: corner3, made: true })); // +3
+    m.push(opponentScoreCommand(m.ctx(), 2)); // −2
+    m.push(substitutionCommand(m.ctx(), { remaining: 300, inIds: [id(5)], outIds: [id(0)] }));
+    m.push(opponentScoreCommand(m.ctx(), 3)); // −3
+    m.push(minusOnePointCommand(m.ctx(), 'them')); // their three was a two: +1
+    m.push(freeThrowCommand(m.ctx(), { playerId: id(5), attempted: 2, made: 1 })); // +1
+    expect(line(0).plusMinus).toBe(1);
+    expect(line(5).plusMinus).toBe(-1);
+    expect(line(1).plusMinus).toBe(0);
+    expect(line(6).plusMinus).toBe(0);
+  });
+
+  it('adds up each five: minutes, points for and against', () => {
+    const { m, id } = setup();
+    m.push(shotCommand(m.ctx(), { playerId: id(1), point: layup, made: true }));
+    m.push(substitutionCommand(m.ctx(), { remaining: 400, inIds: [id(5)], outIds: [id(0)] }));
+    m.push(opponentScoreCommand(m.ctx(), 3));
+    m.push(substitutionCommand(m.ctx(), { remaining: 100, inIds: [id(0)], outIds: [id(5)] }));
+    m.push(advancePeriodCommand(m.ctx()));
+    // Same minutes: the better five comes first.
+    const [first, second] = m.state().lineups;
+    expect(first).toMatchObject({
+      seconds: 200 + 100,
+      pointsFor: 2,
+      pointsAgainst: 0,
+      plusMinus: 2,
+    });
+    expect(first!.playerIds).toEqual([0, 1, 2, 3, 4].map(id).sort());
+    expect(second).toMatchObject({ seconds: 300, pointsFor: 0, pointsAgainst: 3, plusMinus: -3 });
+  });
+
+  it('can be undone, or have its time corrected', () => {
+    const { m, id, line } = setup();
+    const sub = m.push(
+      substitutionCommand(m.ctx(), { remaining: 360, inIds: [id(5)], outIds: [id(0)] }),
+    );
+    m.push(amendCommand(m.ctx(), sub.id, { remaining: 300 }));
+    expect(line(0).seconds).toBe(300);
+    m.push(toggleVoidCommand(m.ctx(), sub.id));
+    expect(m.state().onCourt).toContain(id(0));
+    expect(m.state().clock).toBe(600);
+  });
+
+  it('skips a substitution that no longer fits after a correction', () => {
+    const { m, id } = setup();
+    const first = m.push(
+      substitutionCommand(m.ctx(), { remaining: 400, inIds: [id(5)], outIds: [id(0)] }),
+    );
+    m.push(substitutionCommand(m.ctx(), { remaining: 300, inIds: [id(0)], outIds: [id(5)] }));
+    m.push(toggleVoidCommand(m.ctx(), first.id)); // #0 never left: the second one cannot apply
+    const s = m.state();
+    expect([...s.onCourt!].sort()).toEqual([0, 1, 2, 3, 4].map(id).sort());
+    expect(s.players.find((p) => p.playerId === id(5))!.seconds).toBe(0);
+  });
+
+  it('accepts substitution events in the event schema', () => {
+    const { m, id } = setup();
+    const event = m.push(
+      substitutionCommand(m.ctx(), { remaining: 10, inIds: [id(5)], outIds: [id(0)] }),
+    );
+    expect(matchEventSchema.parse(event).type).toBe('substitution');
   });
 });

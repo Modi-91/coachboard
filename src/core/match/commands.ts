@@ -112,6 +112,43 @@ export function lineupCommand(ctx: Ctx, playerIds: readonly string[]): NewMatchE
   return { type: 'lineup', period: ctx.state.period, payload: { playerIds: ids } };
 }
 
+/**
+ * A substitution: the time remaining (typed by the coach), the players coming in, then
+ * those going out. Needs a five on court, as many in as out, players going out who are
+ * on court, players coming in who are on the bench and not fouled out, and a time no
+ * later than the last one known in the period (the clock only runs down).
+ */
+export function substitutionCommand(
+  ctx: Ctx,
+  input: { remaining: number; inIds: readonly string[]; outIds: readonly string[] },
+): NewMatchEvent {
+  assertLive(ctx);
+  const court = ctx.state.onCourt;
+  if (!court) throw new DomainError('INVALID_LINEUP', { count: 0 });
+  const inIds = [...new Set(input.inIds)];
+  const outIds = [...new Set(input.outIds)];
+  if (
+    inIds.length === 0 ||
+    inIds.length !== outIds.length ||
+    inIds.length !== input.inIds.length ||
+    outIds.length !== input.outIds.length ||
+    outIds.some((id) => !court.includes(id)) ||
+    inIds.some((id) => court.includes(id))
+  ) {
+    throw new DomainError('INVALID_SUBSTITUTION');
+  }
+  inIds.forEach((id) => activePlayer(ctx, id));
+  const remaining = Math.trunc(input.remaining);
+  if (!Number.isFinite(remaining) || remaining < 0 || remaining > ctx.state.clock) {
+    throw new DomainError('INVALID_REMAINING_TIME', { max: ctx.state.clock });
+  }
+  return {
+    type: 'substitution',
+    period: ctx.state.period,
+    payload: { remaining, inIds, outIds },
+  };
+}
+
 /** "−1" on a score. Refused when the score is already 0. */
 export function minusOnePointCommand(ctx: Ctx, team: 'us' | 'them'): NewMatchEvent {
   assertLive(ctx);

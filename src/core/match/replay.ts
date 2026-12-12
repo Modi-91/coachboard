@@ -1,7 +1,9 @@
 import { sortEvents } from '../events/order';
 import type { FoulKind, Match, MatchEvent, MatchPlayer } from '../schemas/match';
+import { PlayingTime, type LineupLine } from './playingTime';
 import {
   isOvertime,
+  periodSeconds,
   regulationPeriods,
   teamFoulPeriod,
   timeoutPhase,
@@ -34,6 +36,10 @@ export interface PlayerLine extends MatchPlayer {
   foulIds: string[];
   status: PlayerFoulStatus;
   fouledOutReason: FouledOutReason | null;
+  /** Points for minus points against while on court; null when no five was ever set. */
+  plusMinus: number | null;
+  /** Seconds played; null when no five was ever set. */
+  seconds: number | null;
 }
 
 export interface HistoryItem {
@@ -78,6 +84,12 @@ export interface MatchState {
   onCourt: string[] | null;
   /** Players on court who fouled out: they must be substituted. */
   mustSubOut: string[];
+  /** Last known time remaining in the current period (seconds): prefills a substitution. */
+  clock: number;
+  /** Length of the current period, in seconds. */
+  periodLength: number;
+  /** Every five that played (empty when no five was set). */
+  lineups: LineupLine[];
   /** All events, newest first, with their correction status. */
   history: HistoryItem[];
   /** What the "Next period" button may do. */
@@ -88,7 +100,13 @@ export interface MatchState {
 }
 
 /** Event types an `amend` may correct. */
-export const AMENDABLE: readonly MatchEvent['type'][] = ['shot', 'free_throw', 'foul', 'timeout'];
+export const AMENDABLE: readonly MatchEvent['type'][] = [
+  'shot',
+  'free_throw',
+  'foul',
+  'timeout',
+  'substitution',
+];
 
 const emptyShooting = (): ShootingLine => ({ fg2a: 0, fg2m: 0, fg3a: 0, fg3m: 0, fta: 0, ftm: 0 });
 
@@ -164,15 +182,18 @@ export function replay(
         foulIds: [],
         status: 'ok',
         fouledOutReason: null,
+        plusMinus: null,
+        seconds: null,
       },
     ]),
   );
+  const periodLength = (n: number) => periodSeconds(n, match.format, match.rules);
+  const time = new PlayingTime(periodLength);
   const score = { us: 0, them: 0 };
   const scoreByPeriod = { us: [] as number[], them: [] as number[] };
   const teamFoulsByPeriod = { us: [] as number[], them: [] as number[] };
   const coach = { coachTechnicals: 0, benchTechnicals: 0, ejected: false };
   const timeoutsByPeriod = { us: [] as number[], them: [] as number[] };
-  let onCourt: string[] | null = null;
   let period = 1;
   let ended = false;
   let lastUndoableId: string | null = null;
@@ -181,6 +202,7 @@ export function replay(
     const applied = Math.max(-score.us, points);
     score.us += applied;
     addAt(scoreByPeriod.us, eventPeriod - 1, applied);
+    time.score('us', applied);
   };
 
   for (const event of events) {
@@ -234,13 +256,19 @@ export function replay(
       case 'opponent_score':
         score.them += event.payload.points;
         addAt(scoreByPeriod.them, event.period - 1, event.payload.points);
+        time.score('them', event.payload.points);
         break;
       case 'opponent_foul':
         addAt(teamFoulsByPeriod.them, foulPeriod, 1);
         break;
       case 'lineup':
-        onCourt = event.payload.playerIds.filter((id) => lines.has(id));
+        time.setLineup(event.payload.playerIds.filter((id) => lines.has(id)));
         break;
+      case 'substitution': {
+        const p = payloadOf(event);
+        time.substitute(p.outIds, p.inIds, p.remaining);
+        break;
+      }
       case 'timeout':
         addAt(timeoutsByPeriod[payloadOf(event).team], event.period - 1, 1);
         break;
@@ -251,6 +279,7 @@ export function replay(
           const applied = Math.max(-score.them, event.payload.delta);
           score.them += applied;
           addAt(scoreByPeriod.them, event.period - 1, applied);
+          time.score('them', applied);
         }
         break;
       case 'foul_adjustment':
@@ -258,10 +287,14 @@ export function replay(
         // Our side: the targeted foul is already excluded (see step 1).
         break;
       case 'period_advance':
-        period = Math.max(period, event.payload.to);
+        if (event.payload.to > period) {
+          period = event.payload.to;
+          time.nextPeriod(period);
+        }
         break;
       case 'match_end':
         ended = true;
+        time.end();
         break;
       case 'void':
       case 'amend':
@@ -269,8 +302,10 @@ export function replay(
     }
   }
 
-  // Players' foul status.
+  // Players' foul status, playing time and plus-minus.
   for (const line of lines.values()) {
+    line.seconds = time.secondsOf(line.playerId);
+    line.plusMinus = time.plusMinusOf(line.playerId);
     line.fouledOutReason = fouledOutReason(line.fouls, match.rules.personalFoulLimit);
     line.status = line.fouledOutReason
       ? 'fouled_out'
@@ -336,8 +371,11 @@ export function replay(
     players: [...lines.values()],
     coach,
     timeouts: { us: teamTimeouts(timeoutsByPeriod.us), them: teamTimeouts(timeoutsByPeriod.them) },
-    onCourt,
-    mustSubOut: (onCourt ?? []).filter((id) => lines.get(id)?.status === 'fouled_out'),
+    onCourt: time.onCourt,
+    mustSubOut: (time.onCourt ?? []).filter((id) => lines.get(id)?.status === 'fouled_out'),
+    clock: time.clock,
+    periodLength: periodLength(period),
+    lineups: time.lineupLines(),
     history,
     nextPeriod,
     lastUndoableId,

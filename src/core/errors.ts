@@ -21,6 +21,8 @@ export const ERROR_CODES = [
   'NO_PLAYERS_SELECTED',
   'NO_TIMEOUTS_LEFT',
   'INVALID_LINEUP',
+  'INVALID_SUBSTITUTION',
+  'INVALID_REMAINING_TIME',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];
