@@ -12,8 +12,8 @@
   <img src="docs/media/playbook.gif" alt="An animated play from the playbook" width="260" />
 </p>
 
-- **Live game entry** designed for the bench: tap the court where the shot was taken, pick the player, made or missed. Free throws, personal, technical and unsportsmanlike fouls, coach and bench technicals, opponent points, the starting five and the players on court, timeouts with the FIBA quotas, a one-tap "−1" correction, undo, overtime, team-foul and 4-foul alerts.
-- **Stats and shot charts**: box scores, score by period, shooting by zone, player trends and a season dashboard.
+- **Live game entry** designed for the bench: tap the court where the shot was taken, pick the player, made or missed. Free throws, personal, technical and unsportsmanlike fouls, coach and bench technicals, opponent points, the starting five and substitutions (the coach types the time left, which gives minutes played and plus-minus), timeouts with the FIBA quotas, a one-tap "−1" correction, undo, overtime, team-foul and 4-foul alerts.
+- **Stats and shot charts**: box scores with minutes and plus-minus, the best fives, score by period, shooting by zone, player trends and a season dashboard.
 - **Playbook editor**: FIBA court, drag-and-drop players and ball, move / pass / dribble / screen arrows, several steps per play with an animated playback, PNG export.
 - **AI assistant** that calls typed tools over your data, cites every figure it uses, and runs with the provider and key you choose (Claude, OpenAI, any OpenAI-compatible API, or a free local model with Ollama).
 - **Sharing without a server**: export a game, the playbook or the team as a file, or as a sequence of QR codes, and hand the live game over to another phone.
@@ -111,6 +111,7 @@ flowchart LR
 | `get_match_summary`      | Box score of one game: score by period, shooting, player lines, fouls, timeouts, leads |
 | `get_team_stats`         | Season record, averages, shooting by type and zone, one line per player                |
 | `get_player_stats`       | One player's averages, shooting by zone vs. the team, foul trouble, game log           |
+| `get_lineup_stats`       | The fives that played together: minutes, points for and against, plus-minus            |
 | `get_shot_chart_by_zone` | Shots made and attempted by court zone, for the team or a player                       |
 | `get_foul_report`        | Fouls by player and period, foul trouble, technicals and fouled-out games              |
 | `compare_periods`        | Points for and against by quarter across games, to find a weak period                  |
@@ -125,7 +126,7 @@ flowchart LR
 | ----------------------------- | --------------------------------------------------------------------------------------------------------------------- | -------------------------- |
 | Unit tests (Vitest)           | Basketball rules, shot values, stats, backups, sharing, and each agent tool against the demo data, with exact figures | CI, every push             |
 | End-to-end tests (Playwright) | A whole game recorded on a phone screen; the demo on desktop; French switch; back up, erase and restore               | CI, every push             |
-| Model evaluation              | 16 golden questions answered by a real model on the demo data, graded by code                                         | By hand, with your own key |
+| Model evaluation              | 18 golden questions answered by a real model on the demo data, graded by code                                         | By hand, with your own key |
 
 The model evaluation covers stats, players, the playbook, drafts and guardrails (off-topic questions, prompt injection hidden in player notes, system prompt leaks, anonymized names). The expected figures are computed by the tools themselves, never typed by hand. Each answer is graded deterministically: the right tools were called, the expected figures appear, no number is unsourced, forbidden words are absent. Because a model does not always answer the same way, each question runs several times and the script reports a pass rate per question and overall.
 
