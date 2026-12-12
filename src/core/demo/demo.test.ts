@@ -22,6 +22,27 @@ describe('demo data', () => {
     expect(later.plays[3]!.name).toBe('Zone 2-3');
   });
 
+  it('records lineups, substitutions and a few timeouts in every game', () => {
+    demo.games.forEach(({ events }, i) => {
+      const state = states[i]!;
+      const types = events.map((e) => e.type);
+      expect(types[0]).toBe('lineup');
+      expect(types.filter((t) => t === 'substitution').length).toBeGreaterThanOrEqual(8);
+      // Five players on court for the whole game: 40 minutes, plus 5 per overtime.
+      const length = 2400 + (state.period - 4) * 300;
+      expect(state.players.reduce((sum, p) => sum + (p.seconds ?? 0), 0)).toBe(5 * length);
+      // Plus-minus of the five on court adds up to five times the final margin.
+      const margin = state.score.us - state.score.them;
+      expect(state.players.reduce((sum, p) => sum + (p.plusMinus ?? 0), 0)).toBe(5 * margin);
+      expect(state.mustSubOut).toEqual([]);
+    });
+    const timeouts = states.reduce(
+      (n, s) => n + s.timeouts.us.byPeriod.reduce((a, b) => a + b, 0),
+      0,
+    );
+    expect(timeouts).toBeGreaterThan(3);
+  });
+
   it('only contains valid records', () => {
     expect(teamSchema.safeParse(demo.team).success).toBe(true);
     for (const player of demo.players) expect(playerSchema.safeParse(player).success).toBe(true);

@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
+  ArrowDownUp,
   ArrowRightLeft,
   ArrowLeft,
   Check,
@@ -33,6 +34,7 @@ import {
   opponentScoreCommand,
   playersWithFouls,
   shotCommand,
+  substitutionCommand,
   timeoutCommand,
   undoLastCommand,
 } from '@/core/match/commands';
@@ -55,7 +57,7 @@ import { cn } from '@/ui/cn';
 import { tapFeedback } from '@/ui/haptics';
 import { useToast } from '@/ui/toast';
 import { HistorySheet } from './HistorySheet';
-import { jerseyOf, periodLabel } from './labels';
+import { formatClock, jerseyOf, periodLabel } from './labels';
 import { PlayerGrid } from './PlayerGrid';
 import { Scoreboard } from './Scoreboard';
 import { useMatch } from './useMatch';
@@ -68,6 +70,7 @@ type Flow =
   | { kind: 'bench' }
   | { kind: 'timeout' }
   | { kind: 'lineup' }
+  | { kind: 'sub' }
   | { kind: 'minus'; what?: 'point' | 'foul'; team?: 'us' | 'them' }
   | { kind: 'history' }
   | null;
@@ -255,11 +258,11 @@ function LiveEntry({ match, state, readOnly, run }: NonNullable<ReturnType<typeo
         className={cn('grid grid-cols-12 gap-2', locked && 'pointer-events-none opacity-40')}
         aria-disabled={locked}
       >
-        <ActionButton span={4} tone="accent" onClick={() => setFlow({ kind: 'ft' })}>
+        <ActionButton span={3} tone="accent" onClick={() => setFlow({ kind: 'ft' })}>
           {t('live.freeThrow')}
         </ActionButton>
         <ActionButton
-          span={4}
+          span={3}
           tone="warning"
           icon={<Whistle className="size-5" aria-hidden />}
           onClick={() => setFlow({ kind: 'foul' })}
@@ -267,7 +270,15 @@ function LiveEntry({ match, state, readOnly, run }: NonNullable<ReturnType<typeo
           {t('live.foul')}
         </ActionButton>
         <ActionButton
-          span={4}
+          span={3}
+          icon={<ArrowDownUp className="size-5" aria-hidden />}
+          tone={state.mustSubOut.length > 0 ? 'warning' : undefined}
+          onClick={() => setFlow(state.onCourt ? { kind: 'sub' } : { kind: 'lineup' })}
+        >
+          {t('live.substitution')}
+        </ActionButton>
+        <ActionButton
+          span={3}
           icon={<Gavel className="size-5" aria-hidden />}
           onClick={() => setFlow({ kind: 'bench' })}
         >
@@ -622,6 +633,30 @@ function LiveEntry({ match, state, readOnly, run }: NonNullable<ReturnType<typeo
         ) : null}
       </Dialog>
 
+      <Dialog
+        open={flow?.kind === 'sub'}
+        onClose={() => setFlow(null)}
+        title={t('live.substitutionTitle')}
+      >
+        {flow?.kind === 'sub' ? (
+          <DialogBody>
+            <SubstitutionFlow
+              state={state}
+              onSave={(input) =>
+                act(
+                  (c) => substitutionCommand(c, input),
+                  () =>
+                    t('live.recorded.substitution', {
+                      in: input.inIds.map((id) => `#${jersey(id)}`).join(' '),
+                      out: input.outIds.map((id) => `#${jersey(id)}`).join(' '),
+                    }),
+                )
+              }
+            />
+          </DialogBody>
+        ) : null}
+      </Dialog>
+
       <MinusOneDialog flow={flow} setFlow={setFlow} match={match} state={state} act={act} />
 
       <HistorySheet
@@ -777,6 +812,168 @@ function LineupPicker({
           {t('live.lineupSave')}
         </Button>
       </div>
+    </div>
+  );
+}
+
+/**
+ * A substitution in three steps: the time remaining (prefilled with the last one known),
+ * the players coming in, then as many going out. A fouled-out player on court is
+ * preselected to go out.
+ */
+function SubstitutionFlow({
+  state,
+  onSave,
+}: {
+  state: MatchState;
+  onSave: (input: { remaining: number; inIds: string[]; outIds: string[] }) => void;
+}) {
+  const { t } = useTranslation();
+  const [remaining, setRemaining] = useState<number | null>(null);
+  const [inIds, setInIds] = useState<string[]>([]);
+  const [step, setStep] = useState<'time' | 'in' | 'out'>('time');
+  const [outIds, setOutIds] = useState<string[]>(() => [...state.mustSubOut]);
+  const court = state.onCourt ?? [];
+  const bench = state.players.filter(
+    (p) => !court.includes(p.playerId) && p.status !== 'fouled_out',
+  );
+  const onCourt = state.players.filter((p) => court.includes(p.playerId));
+  const toggle = (list: string[], id: string, max = Infinity) =>
+    list.includes(id) ? list.filter((x) => x !== id) : list.length < max ? [...list, id] : list;
+
+  if (step === 'time') {
+    return (
+      <ClockPad
+        initial={state.clock}
+        max={state.clock}
+        onConfirm={(value) => {
+          setRemaining(value);
+          setStep('in');
+        }}
+      />
+    );
+  }
+  if (step === 'in') {
+    return (
+      <div className="flex flex-col gap-4">
+        <p className="text-muted text-sm">
+          {formatClock(remaining ?? 0)} · {t('live.subIn')}
+        </p>
+        {bench.length === 0 ? (
+          <p className="text-muted">{t('live.subNoBench')}</p>
+        ) : (
+          <PlayerGrid
+            players={bench}
+            selectedIds={inIds}
+            onPick={(id) => setInIds((list) => toggle(list, id, court.length))}
+          />
+        )}
+        <Button size="lg" disabled={inIds.length === 0} onClick={() => setStep('out')}>
+          {t('live.subNext', { count: inIds.length })}
+        </Button>
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="text-muted text-sm" aria-live="polite">
+        {formatClock(remaining ?? 0)} ·{' '}
+        {t('live.subOut', { count: outIds.length, size: inIds.length })}
+      </p>
+      <PlayerGrid
+        players={onCourt}
+        allowFouledOut
+        selectedIds={outIds}
+        onPick={(id) => setOutIds((list) => toggle(list, id, inIds.length))}
+      />
+      <Button
+        size="lg"
+        disabled={outIds.length !== inIds.length}
+        onClick={() => onSave({ remaining: remaining ?? 0, inIds, outIds })}
+      >
+        {t('live.subSave')}
+      </Button>
+    </div>
+  );
+}
+
+/**
+ * Time remaining in the period on a numeric keypad: digits fill mm:ss from the right,
+ * as on a scoreboard controller. Starts on the last time known; never above it.
+ */
+function ClockPad({
+  initial,
+  max,
+  onConfirm,
+}: {
+  initial: number;
+  max: number;
+  onConfirm: (seconds: number) => void;
+}) {
+  const { t } = useTranslation();
+  const [digits, setDigits] = useState('');
+  const typed = digits.padStart(4, '0');
+  const minutes = Number(typed.slice(0, 2));
+  const secs = Number(typed.slice(2));
+  const value = digits ? minutes * 60 + secs : initial;
+  const valid = (!digits || secs < 60) && value <= max;
+  const display = digits ? `${minutes}:${typed.slice(2)}` : formatClock(initial);
+  const key = 'border-border bg-surface-2 min-h-12 rounded-xl border text-xl font-bold';
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-muted text-sm">{t('live.subTime')}</p>
+      <output
+        aria-label={t('live.subTimeLabel')}
+        className={cn(
+          'tabular text-center text-4xl font-extrabold',
+          valid ? 'text-text' : 'text-missed',
+        )}
+      >
+        {display}
+      </output>
+      {!valid ? (
+        <p className="text-missed text-center text-sm">
+          {t('live.subTimeTooLate', { time: formatClock(max) })}
+        </p>
+      ) : null}
+      <div className="grid grid-cols-3 gap-2">
+        {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => (
+          <button
+            key={d}
+            type="button"
+            className={key}
+            onClick={() => setDigits((v) => (v + d).replace(/^0+/, '').slice(-4))}
+          >
+            {d}
+          </button>
+        ))}
+        <button
+          type="button"
+          className={cn(key, 'text-base')}
+          onClick={() => setDigits('')}
+          aria-label={t('live.subTimeReset')}
+        >
+          {formatClock(initial)}
+        </button>
+        <button
+          type="button"
+          className={key}
+          onClick={() => setDigits((v) => (v ? (v + '0').slice(-4) : v))}
+        >
+          0
+        </button>
+        <button
+          type="button"
+          className={key}
+          aria-label={t('live.subTimeErase')}
+          onClick={() => setDigits((v) => v.slice(0, -1))}
+        >
+          ⌫
+        </button>
+      </div>
+      <Button size="lg" disabled={!valid} onClick={() => onConfirm(value)}>
+        {t('live.subTimeConfirm')}
+      </Button>
     </div>
   );
 }

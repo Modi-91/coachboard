@@ -5,7 +5,9 @@ import {
   foulCommand,
   freeThrowCommand,
   opponentScoreCommand,
+  lineupCommand,
   shotCommand,
+  substitutionCommand,
   timeoutCommand,
 } from '../match/commands';
 import { createTestMatch } from '../match/testing';
@@ -79,12 +81,26 @@ function buildContextFixture(anonymize = false): AgentContext {
   for (let i = 0; i < 2; i += 1) a.push(advancePeriodCommand(a.ctx()));
   a.push(endMatchCommand(a.ctx()));
 
+  // The Hawks game has lineups: #4–#8 start, #9 replaces #4 at 6:00 of Q1.
   const b = createTestMatch();
+  b.push(
+    lineupCommand(
+      b.ctx(),
+      b.players.slice(0, 5).map((p) => p.playerId),
+    ),
+  );
   shot(b, p4!.playerId, at.top3, true);
   shot(b, p4!.playerId, at.top3, false);
   shot(b, p4!.playerId, at.corner3, false);
   shot(b, p5!.playerId, at.layup, true);
   b.push(foulCommand(b.ctx(), { playerId: p4!.playerId, kind: 'personal' }));
+  b.push(
+    substitutionCommand(b.ctx(), {
+      remaining: 360,
+      inIds: [b.players[5]!.playerId],
+      outIds: [p4!.playerId],
+    }),
+  );
   b.push(opponentScoreCommand(b.ctx(), 3));
   b.push(opponentScoreCommand(b.ctx(), 3));
   b.push(opponentScoreCommand(b.ctx(), 2));
@@ -126,6 +142,39 @@ function run(name: string, input: unknown, ctx = buildContextFixture()) {
   return result.output.data as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 }
 
+describe('lineup tool', () => {
+  it('compares the fives of the games where lineups were recorded, best first', () => {
+    const data = run('get_lineup_stats', {});
+    expect(data.games_in_scope).toBe(2);
+    expect(data.games_with_lineups).toBe(1);
+    expect(data.fives).toHaveLength(2);
+    expect(data.fives[0]).toMatchObject({ minutes: 4, points_for: 5, plus_minus: 5 });
+    expect(data.fives[0].players.map((p: { jersey: string }) => p.jersey)).toEqual(
+      expect.arrayContaining(['4', '5', '6', '7', '8']),
+    );
+    expect(data.fives[1]).toMatchObject({
+      minutes: 36,
+      points_against: 8,
+      plus_minus: -8,
+      plus_minus_per_10_min: -2.2,
+    });
+    expect(run('get_lineup_stats', { min_minutes: 5 }).fives).toHaveLength(1);
+  });
+
+  it('says so when no game has lineups', () => {
+    const data = run('get_lineup_stats', { match_id: 'aaaaaaaa' });
+    expect(data.games_with_lineups).toBe(0);
+    expect(data.fives).toEqual([]);
+    expect(data.note).toMatch(/not recorded/);
+  });
+
+  it('gives minutes and plus-minus per game for a player', () => {
+    const data = run('get_player_stats', { player: '9' });
+    expect(data.minutes_per_game).toBe(36);
+    expect(data.plus_minus_per_game).toBe(-8);
+  });
+});
+
 describe('agent read tools', () => {
   it('lists games, most recent first, with live games apart', () => {
     const data = run('list_matches', {});
@@ -160,6 +209,14 @@ describe('agent read tools', () => {
     expect(lions.team_shooting.three_points).toEqual({ made: 3, attempted: 4, pct: 75 });
     expect(lions.players[0]).toMatchObject({ jersey: '4', name: 'First0 Last0', points: 9 });
     expect(lions.players.find((p: { jersey: string }) => p.jersey === '6').fouls).toBe(4);
+    expect(lions.lineups_recorded).toBe(false);
+    expect(lions.players[0]).toMatchObject({ minutes: null, plus_minus: null });
+    expect(last.lineups_recorded).toBe(true);
+    const line = (jersey: string) =>
+      last.players.find((p: { jersey: string }) => p.jersey === jersey);
+    expect(line('4')).toMatchObject({ minutes: 4, plus_minus: 5 });
+    expect(line('9')).toMatchObject({ minutes: 36, plus_minus: -8 });
+    expect(line('5')).toMatchObject({ minutes: 40, plus_minus: -3 });
     expect(lions.timeouts).toEqual({
       total: { us: 2, them: 1 },
       by_period: [
@@ -432,7 +489,7 @@ describe('agent loop', () => {
       expect(toolMessage.results[0]!.isError).toBe(false);
     }
     expect(requests[0]!.system.context).toContain('2026-12-02');
-    expect(requests[0]!.tools).toHaveLength(11);
+    expect(requests[0]!.tools).toHaveLength(12);
   });
 
   it('returns tool errors to the model instead of failing', async () => {

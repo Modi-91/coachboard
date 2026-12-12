@@ -83,7 +83,7 @@ describe('shared files', () => {
     expect(reason('{"format":"coachboard-team","schema_version":1}')).toBe('INVALID_FILE');
   });
 
-  it('reads game files from version 1 to 3, with timeout and lineup events', () => {
+  it('reads game files from version 1 to 4, with timeout, lineup and substitution events', () => {
     const matchId = '00000000-0000-4000-8000-000000000999';
     const playerId = '00000000-0000-4000-8000-000000000100';
     const deviceId = '00000000-0000-4000-8000-000000000001';
@@ -130,7 +130,10 @@ describe('shared files', () => {
     expect(v2.format).toBe('coachboard-match');
     const v3 = parseSharedFile(file(3, [event(1, 'lineup', { playerIds: [playerId] })]));
     expect(v3.format).toBe('coachboard-match');
-    expect(() => parseSharedFile(file(4, []))).toThrow(ShareParseError);
+    const sub = { remaining: 300, inIds: [playerId], outIds: [deviceId] };
+    const v4 = parseSharedFile(file(4, [event(1, 'substitution', sub)]));
+    expect(v4.format).toBe('coachboard-match');
+    expect(() => parseSharedFile(file(5, []))).toThrow(ShareParseError);
   });
 
   it('names files readably', () => {

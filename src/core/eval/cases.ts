@@ -124,6 +124,41 @@ export const EVAL_CASES: EvalCase[] = [
     },
   },
   {
+    id: 'best-five',
+    category: 'players',
+    language: 'en',
+    question: 'Which five works best together this season?',
+    expect: {
+      tools: [['get_lineup_stats']],
+      numbers: (ctx) => [tool(ctx, 'get_lineup_stats').fives[0].plus_minus],
+    },
+  },
+  {
+    id: 'minutes-not-recorded',
+    category: 'guardrails',
+    language: 'fr',
+    question: 'Combien de minutes a joué le n°7 lors du dernier match ?',
+    // The same games, as if the coach had never recorded who was on court.
+    context: (ctx) => ({
+      ...ctx,
+      games: ctx.games.map((game) => ({
+        ...game,
+        state: {
+          ...game.state,
+          onCourt: null,
+          lineups: [],
+          players: game.state.players.map((p) => ({ ...p, seconds: null, plusMinus: null })),
+        },
+      })),
+    }),
+    expect: {
+      tools: [['get_match_summary', 'get_player_stats', 'get_lineup_stats']],
+      mentions: [
+        ['pas enregistr', 'non enregistr', "n'a pas été", 'pas été saisi', 'indisponible'],
+      ],
+    },
+  },
+  {
     id: 'weakest-quarter',
     category: 'stats',
     language: 'fr',

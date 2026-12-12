@@ -6,9 +6,11 @@ import {
   endMatchCommand,
   foulCommand,
   freeThrowCommand,
+  lineupCommand,
   minusOnePointCommand,
   opponentScoreCommand,
   shotCommand,
+  substitutionCommand,
   toggleVoidCommand,
 } from '../match/commands';
 import { createTestMatch } from '../match/testing';
@@ -18,6 +20,7 @@ import {
   completedGames,
   gameRecords,
   heavyFoulGames,
+  lineupStats,
   pct,
   playerSummary,
   scoreFlow,
@@ -268,7 +271,7 @@ describe('season and player', () => {
     const { games, a, b } = season();
     const shooter = playerSummary(games, a);
     expect(shooter.games).toBe(2);
-    expect(shooter.averages).toEqual({ points: 2.5, fouls: 0 });
+    expect(shooter.averages).toEqual({ points: 2.5, fouls: 0, plusMinus: null, minutes: null });
     expect(shooter.lines.map((l) => l.points)).toEqual([5, 0]);
     expect(shooter.shooting.fg3).toEqual({ made: 1, attempted: 1 });
 
@@ -276,5 +279,51 @@ describe('season and player', () => {
     expect(fouler.fourPlusFoulGames).toBe(1);
     expect(fouler.fouledOutGames).toBe(1);
     expect(playerSummary(games, 'nobody').averages).toBeNull();
+  });
+});
+
+describe('playing time and lineups over the season', () => {
+  /** A finished game: #0–#4 start, #5 replaces #0 at 5:00 of Q1, #0 comes back in Q2. */
+  function game(id: string, date: string, withLineups: boolean): GameRecord {
+    const t = createTestMatch('quarters', 6);
+    const pid = (i: number) => t.players[i]!.playerId;
+    if (withLineups) t.push(lineupCommand(t.ctx(), [0, 1, 2, 3, 4].map(pid)));
+    t.push(shotCommand(t.ctx(), { playerId: pid(1), point: at.layup, made: true }));
+    if (withLineups) {
+      t.push(substitutionCommand(t.ctx(), { remaining: 300, inIds: [pid(5)], outIds: [pid(0)] }));
+    }
+    t.push(opponentScoreCommand(t.ctx(), 3));
+    t.push(advancePeriodCommand(t.ctx()));
+    if (withLineups) t.push(lineupCommand(t.ctx(), [0, 1, 2, 3, 4].map(pid)));
+    t.push(advancePeriodCommand(t.ctx()));
+    t.push(advancePeriodCommand(t.ctx()));
+    t.push(endMatchCommand(t.ctx()));
+    return gameOf(t, id, date);
+  }
+
+  it('averages minutes and plus-minus only over games with lineups', () => {
+    const games = [game('g1', '2026-11-01', true), game('g2', '2026-11-08', false)];
+    const zero = playerSummary(games, games[0]!.match.players[0]!.playerId);
+    expect(zero.games).toBe(2);
+    expect(zero.averages!.minutes).toBe(35); // 5 minutes in Q1, then Q2 to Q4
+    expect(zero.averages!.plusMinus).toBe(2);
+    expect(zero.lines.map((l) => l.seconds)).toEqual([2100, null]);
+    const sixth = playerSummary(games, games[0]!.match.players[5]!.playerId);
+    expect(sixth.averages!.minutes).toBe(5);
+    expect(sixth.averages!.plusMinus).toBe(-3);
+  });
+
+  it('has no minutes or plus-minus when no game had lineups', () => {
+    const games = [game('g2', '2026-11-08', false)];
+    const zero = playerSummary(games, games[0]!.match.players[0]!.playerId);
+    expect(zero.averages).toMatchObject({ minutes: null, plusMinus: null });
+    expect(lineupStats(games)).toEqual([]);
+  });
+
+  it('adds each five up across games', () => {
+    const games = [game('g1', '2026-11-01', true), game('g3', '2026-11-15', true)];
+    const [starters, bench] = lineupStats(games);
+    expect(starters).toMatchObject({ games: 2, seconds: 2 * 2100, pointsFor: 4, plusMinus: 4 });
+    expect(bench).toMatchObject({ games: 2, seconds: 2 * 300, pointsAgainst: 6, plusMinus: -6 });
   });
 });

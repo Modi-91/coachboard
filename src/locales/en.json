@@ -136,7 +136,9 @@
     "EVENT_NOT_FOUND": "Action not found.",
     "NO_PLAYERS_SELECTED": "Select at least one player.",
     "NO_TIMEOUTS_LEFT": "This team has no timeout left in this half or overtime.",
-    "INVALID_LINEUP": "Pick exactly five different players of this game."
+    "INVALID_LINEUP": "Pick exactly five different players of this game.",
+    "INVALID_SUBSTITUTION": "As many players must come in as go out, from the bench to the court.",
+    "INVALID_REMAINING_TIME": "That time is later than the last one entered: the clock only runs down."
   },
   "periods": {
     "Q": "Q{{n}}",
@@ -274,7 +276,8 @@
       "end": "Game over",
       "timeout_one": "Timeout {{team}} · {{count}} left",
       "timeout_other": "Timeout {{team}} · {{count}} left",
-      "lineup": "On court: {{jerseys}}"
+      "lineup": "On court: {{jerseys}}",
+      "substitution": "In {{in}} · out {{out}}"
     },
     "undoToast": "Undo",
     "timeout": "Timeout",
@@ -291,7 +294,21 @@
     "lineupSkip": "Skip",
     "lineupSave": "Confirm",
     "showBench": "Bench ({{count}})",
-    "benchPlayers": "Bench"
+    "benchPlayers": "Bench",
+    "substitution": "Sub",
+    "substitutionTitle": "Substitution",
+    "subTime": "Time left in the period",
+    "subTimeLabel": "Time left",
+    "subTimeConfirm": "Next: players in",
+    "subTimeReset": "Back to the last time",
+    "subTimeErase": "Erase",
+    "subTimeTooLate": "Must be {{time}} or less: the clock only runs down.",
+    "subIn": "Who comes in?",
+    "subNoBench": "No player available on the bench.",
+    "subNext_one": "Next: who goes out ({{count}})",
+    "subNext_other": "Next: who goes out ({{count}})",
+    "subOut": "Who goes out? {{count}}/{{size}}",
+    "subSave": "Confirm the substitution"
   },
   "history": {
     "title": "History",
@@ -316,11 +333,14 @@
       "amend": "Correction: {{target}}",
       "match_end": "End of game",
       "timeout": "Timeout · {{team}}",
-      "lineup": "On court: {{jerseys}}"
+      "lineup": "On court: {{jerseys}}",
+      "substitution": "{{time}} · in {{in}} · out {{out}}"
     },
     "editTitle": "Edit action",
     "made": "made",
-    "missed": "missed"
+    "missed": "missed",
+    "subTime": "Time left (m:ss)",
+    "subTimeHint": "For example 7:32"
   },
   "summary": {
     "title": "Game summary",
@@ -345,7 +365,12 @@
     "coachTechs": "Coach technicals",
     "benchTechs": "Bench technicals",
     "endNow": "End the game now",
-    "endHint": "The game is still live. Ending it shows the final summary; you can still resume afterwards."
+    "endHint": "The game is still live. Ending it shows the final summary; you can still resume afterwards.",
+    "min": "MIN",
+    "plusMinus": "+/−",
+    "lineups": "Lineups",
+    "five": "Five",
+    "forAgainst": "For–against"
   },
   "stats": {
     "title": "Statistics",
@@ -435,7 +460,9 @@
     "gameLog": "Game log",
     "scoreFlow": "Score margin",
     "scoreFlowAria": "Score margin during the game, final score {{us}} to {{them}}",
-    "scoreFlowHint": "Above 0: we lead. Below: the opponent leads. One point per basket."
+    "scoreFlowHint": "Above 0: we lead. Below: the opponent leads. One point per basket.",
+    "minutes": "Minutes",
+    "plusMinus": "Plus-minus"
   },
   "ai": {
     "title": "AI assistant",
@@ -606,6 +633,7 @@
       "get_match_summary": "Game summary",
       "get_team_stats": "Team statistics",
       "get_player_stats": "Player statistics",
+      "get_lineup_stats": "Lineups",
       "get_shot_chart_by_zone": "Shots by zone",
       "get_foul_report": "Foul report",
       "compare_periods": "Period comparison",
@@ -619,6 +647,7 @@
       "get_match_summary": "Against {{opponent}}: {{us}}-{{them}}",
       "get_team_stats": "{{games}} game(s): {{won}} W, {{lost}} L",
       "get_player_stats": "{{player}} over {{games}} game(s)",
+      "get_lineup_stats": "{{count}} five(s) compared",
       "get_shot_chart_by_zone": "{{shots}} shots by zone",
       "get_foul_report": "{{fouls}} fouls analyzed",
       "compare_periods": "{{periods}} periods compared",

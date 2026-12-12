@@ -11,6 +11,7 @@ test('records a whole game live on a phone', async ({ page }) => {
     ['Noah', 'Petit', '4'],
     ['Liam', 'Roux', '9'],
     ['Jade', 'Faure', '15'],
+    ['Zoe', 'Blanc', '5'],
   ]);
 
   await page.getByRole('button', { name: 'New game' }).click();
@@ -62,10 +63,24 @@ test('records a whole game live on a phone', async ({ page }) => {
   await page.getByRole('dialog').getByRole('button', { name: 'Paris Tech' }).click();
   await expect.poll(() => score(page)).toEqual([4, 2]);
 
+  // Substitution at 7:32 of Q1: #5 comes in for #9.
+  await page.getByRole('button', { name: 'Sub', exact: true }).click();
+  const sub = page.getByRole('dialog', { name: 'Substitution' });
+  for (const digit of ['7', '3', '2']) {
+    await sub.getByRole('button', { name: digit, exact: true }).click();
+  }
+  await expect(sub.getByLabel('Time left')).toHaveText('7:32');
+  await sub.getByRole('button', { name: 'Next: players in' }).click();
+  await sub.getByRole('button', { name: /^#5 / }).click();
+  await sub.getByRole('button', { name: /Next: who goes out/ }).click();
+  await sub.getByRole('button', { name: /^#9 / }).click();
+  await sub.getByRole('button', { name: 'Confirm the substitution' }).click();
+  await expect(page.getByText('In #5 · out #9')).toBeVisible();
+
   // A foul, then "Undo" cancels it; a second foul stays.
   for (let i = 0; i < 2; i += 1) {
     await page.getByRole('button', { name: 'Foul', exact: true }).click();
-    await page.getByRole('button', { name: /^#9 / }).click();
+    await page.getByRole('button', { name: /^#5 / }).click();
     await page.getByRole('button', { name: 'Personal' }).click();
   }
   await page.locator('#main').getByRole('button', { name: 'Undo' }).click();
@@ -100,8 +115,11 @@ test('records a whole game live on a phone', async ({ page }) => {
   await page.locator('#main').getByRole('button', { name: 'End game' }).last().click();
 
   await expect(page.getByText('Win')).toBeVisible();
-  await expect(page.getByRole('row', { name: '7 Morel 3 0/0 1/1 0/0 0' })).toBeVisible();
-  await expect(page.getByRole('row', { name: '4 Petit 1 0/0 0/0 1/2 0' })).toBeVisible();
+  // Minutes and plus-minus: #7 played the whole game (+2), #9 left at 7:32 of Q1 (2 min).
+  await expect(page.getByRole('row', { name: '7 Morel 3 0/0 1/1 0/0 0 40 +2' })).toBeVisible();
+  await expect(page.getByRole('row', { name: '4 Petit 1 0/0 0/0 1/2 0 40 +2' })).toBeVisible();
+  await expect(page.getByRole('row', { name: '9 Roux 0 0/0 0/0 0/0 0 2 +2' })).toBeVisible();
+  await expect(page.getByRole('row', { name: '5 Blanc 0 0/0 0/0 0/0 1 38 0' })).toBeVisible();
   await page.getByRole('button', { name: 'Validate the game' }).click();
   await expect(page.locator('#main').getByText('Game validated', { exact: true })).toBeVisible();
   // A validated game that is not backed up yet asks for a backup.

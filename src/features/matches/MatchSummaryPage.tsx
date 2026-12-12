@@ -18,10 +18,12 @@ import { ListSkeleton } from '@/ui/components/Skeleton';
 import { cn } from '@/ui/cn';
 import { useToast } from '@/ui/toast';
 import { GameStats } from '@/features/stats/GameStats';
-import { periodLabel } from './labels';
+import { periodLabel, signed } from './labels';
 import { useMatch } from './useMatch';
 
 const pair = (made: number, attempted: number) => `${made}/${attempted}`;
+const minutesOf = (seconds: number | null) =>
+  seconds === null ? '–' : String(Math.round(seconds / 60));
 
 /** End-of-game summary: final score, score by period, player lines. The coach validates it. */
 export function MatchSummaryPage() {
@@ -38,6 +40,8 @@ export function MatchSummaryPage() {
   const outcome =
     state.score.us > state.score.them ? 'won' : state.score.us < state.score.them ? 'lost' : 'tied';
   const periods = Array.from({ length: state.period }, (_, i) => i + 1);
+  // Playing time and plus-minus exist only when a five was set during the game.
+  const tracked = state.players.some((p) => p.seconds !== null);
   const players = [...state.players].sort(
     (a, b) => b.points - a.points || Number(a.jersey) - Number(b.jersey),
   );
@@ -154,6 +158,12 @@ export function MatchSummaryPage() {
                 <th className="px-1.5 font-medium sm:px-2">{t('summary.fg3')}</th>
                 <th className="px-1.5 font-medium sm:px-2">{t('summary.ft')}</th>
                 <th className="px-1.5 font-medium sm:px-2">{t('summary.pf')}</th>
+                {tracked ? (
+                  <>
+                    <th className="px-1.5 font-medium sm:px-2">{t('summary.min')}</th>
+                    <th className="px-1.5 font-medium sm:px-2">{t('summary.plusMinus')}</th>
+                  </>
+                ) : null}
               </tr>
             </thead>
             <tbody>
@@ -181,6 +191,12 @@ export function MatchSummaryPage() {
                       <span className="hidden sm:inline"> {t('live.fouledOut')}</span>
                     ) : null}
                   </td>
+                  {tracked ? (
+                    <>
+                      <td className="px-1.5 sm:px-2">{minutesOf(p.seconds)}</td>
+                      <td className="px-1.5 sm:px-2">{signed(p.plusMinus ?? 0)}</td>
+                    </>
+                  ) : null}
                 </tr>
               ))}
               <tr className="border-border border-t-2 text-right font-bold">
@@ -190,6 +206,12 @@ export function MatchSummaryPage() {
                 <td className="px-1.5 sm:px-2">{pair(totals.fg3m, totals.fg3a)}</td>
                 <td className="px-1.5 sm:px-2">{pair(totals.ftm, totals.fta)}</td>
                 <td className="px-1.5 sm:px-2">{totals.fouls}</td>
+                {tracked ? (
+                  <>
+                    <td className="px-1.5 sm:px-2" />
+                    <td className="px-1.5 sm:px-2" />
+                  </>
+                ) : null}
               </tr>
             </tbody>
           </table>
@@ -202,6 +224,50 @@ export function MatchSummaryPage() {
           </p>
         ) : null}
       </Card>
+
+      {state.lineups.length > 0 ? (
+        <Card>
+          <SectionTitle>{t('summary.lineups')}</SectionTitle>
+          <div className="overflow-x-auto">
+            <table className="tabular w-full text-sm">
+              <thead>
+                <tr className="text-muted text-right">
+                  <th className="py-2 text-left font-medium">{t('summary.five')}</th>
+                  <th className="px-1.5 font-medium sm:px-2">{t('summary.min')}</th>
+                  <th className="px-1.5 font-medium sm:px-2">{t('summary.forAgainst')}</th>
+                  <th className="px-1.5 font-bold sm:px-2">{t('summary.plusMinus')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {state.lineups.slice(0, 6).map((line) => (
+                  <tr key={line.playerIds.join()} className="border-border border-t text-right">
+                    <th className="py-1.5 text-left font-medium">
+                      {line.playerIds
+                        .map((id) => match.players.find((p) => p.playerId === id)?.jersey ?? '?')
+                        .sort((a, b) => Number(a) - Number(b))
+                        .map((jersey) => `#${jersey}`)
+                        .join(' ')}
+                    </th>
+                    <td className="px-1.5 sm:px-2">{minutesOf(line.seconds)}</td>
+                    <td className="px-1.5 sm:px-2">
+                      {line.pointsFor}–{line.pointsAgainst}
+                    </td>
+                    <td
+                      className={cn(
+                        'px-1.5 font-bold sm:px-2',
+                        line.plusMinus > 0 && 'text-made',
+                        line.plusMinus < 0 && 'text-missed',
+                      )}
+                    >
+                      {signed(line.plusMinus)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      ) : null}
 
       {match.status === 'validated' &&
       (!settings.lastBackupAt || settings.lastBackupAt < match.updatedAt) ? (

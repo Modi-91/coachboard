@@ -110,6 +110,15 @@ export const freeThrowPayloadSchema = z
   })
   .refine((p) => p.made <= p.attempted, { message: 'made > attempted' });
 
+const playerIdsField = z.array(z.uuid()).min(1).max(5);
+
+export const substitutionPayloadSchema = z.object({
+  /** Seconds left in the period when the substitution happened. */
+  remaining: z.number().int().min(0).max(1800),
+  inIds: playerIdsField,
+  outIds: playerIdsField,
+});
+
 export const foulPayloadSchema = z.object({ playerId: z.uuid(), kind: z.enum(FOUL_KINDS) });
 
 const base = {
@@ -145,6 +154,15 @@ export const matchEventSchema = z.discriminatedUnion('type', [
     type: z.literal('lineup'),
     payload: z.object({ playerIds: z.array(z.uuid()).min(1).max(ON_COURT) }),
   }),
+  /**
+   * A substitution: the time remaining in the period as typed by the coach, then the
+   * players coming in and those going out (as many of each). Playing time comes from it.
+   */
+  z.object({
+    ...base,
+    type: z.literal('substitution'),
+    payload: substitutionPayloadSchema,
+  }),
   z.object({
     ...base,
     type: z.literal('timeout'),
@@ -172,7 +190,7 @@ export const matchEventSchema = z.discriminatedUnion('type', [
   }),
   /** Cancels an event (which may itself be a void: that restores the original). */
   z.object({ ...base, type: z.literal('void'), payload: z.object({ targetId: z.uuid() }) }),
-  /** Corrects fields of a shot, free throw, foul or timeout. */
+  /** Corrects fields of a shot, free throw, foul, timeout or substitution. */
   z.object({
     ...base,
     type: z.literal('amend'),
@@ -189,6 +207,9 @@ export const matchEventSchema = z.discriminatedUnion('type', [
           attempted: z.number().int().min(1).max(3),
           kind: z.enum(FOUL_KINDS),
           team: z.enum(['us', 'them']),
+          remaining: substitutionPayloadSchema.shape.remaining,
+          inIds: playerIdsField,
+          outIds: playerIdsField,
         })
         .partial(),
     }),
@@ -202,6 +223,7 @@ export type EventOf<T extends MatchEventType> = Extract<MatchEvent, { type: T }>
 export type ShotPayload = z.infer<typeof shotPayloadSchema>;
 export type FreeThrowPayload = z.infer<typeof freeThrowPayloadSchema>;
 export type FoulPayload = z.infer<typeof foulPayloadSchema>;
+export type SubstitutionPayload = z.infer<typeof substitutionPayloadSchema>;
 
 /** Event fields chosen by the caller; the store fills id, device, seq and time. */
 export type NewMatchEvent = {

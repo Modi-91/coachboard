@@ -57,12 +57,21 @@ export interface PlayerGameLine {
   fouls: number;
   fouledOut: boolean;
   shooting: ShootingSummary;
+  /** Null when no five was set in that game. */
+  plusMinus: number | null;
+  seconds: number | null;
 }
 
 export interface PlayerSummary {
   playerId: string;
   games: number;
-  averages: { points: number; fouls: number } | null;
+  averages: {
+    points: number;
+    fouls: number;
+    /** Over the games where lineups were recorded; null when none was. */
+    plusMinus: number | null;
+    minutes: number | null;
+  } | null;
   shooting: ShootingSummary;
   /** Games finished with 4 fouls or more, and games fouled out. */
   fourPlusFoulGames: number;
@@ -94,8 +103,11 @@ export function playerSummary(
       fouls: line?.fouls.total ?? 0,
       fouledOut: line?.status === 'fouled_out',
       shooting: summarizeShooting(shots, freeThrows),
+      plusMinus: line?.plusMinus ?? null,
+      seconds: line?.seconds ?? null,
     };
   });
+  const tracked = lines.filter((l) => l.seconds !== null);
   const records = collectRecords(games, { playerId });
   const n = lines.length;
   return {
@@ -107,10 +119,56 @@ export function playerSummary(
         : {
             points: lines.reduce((acc, l) => acc + l.points, 0) / n,
             fouls: lines.reduce((acc, l) => acc + l.fouls, 0) / n,
+            plusMinus:
+              tracked.length === 0
+                ? null
+                : tracked.reduce((acc, l) => acc + (l.plusMinus ?? 0), 0) / tracked.length,
+            minutes:
+              tracked.length === 0
+                ? null
+                : tracked.reduce((acc, l) => acc + (l.seconds ?? 0), 0) / 60 / tracked.length,
           },
     shooting: summarizeShooting(records.shots, records.freeThrows),
     fourPlusFoulGames: lines.filter((l) => l.fouls >= warnAt).length,
     fouledOutGames: lines.filter((l) => l.fouledOut).length,
     lines,
   };
+}
+
+export interface LineupSummary {
+  /** Sorted player ids: the five. */
+  playerIds: string[];
+  games: number;
+  seconds: number;
+  pointsFor: number;
+  pointsAgainst: number;
+  plusMinus: number;
+}
+
+/**
+ * Every five that played in completed games, added up across games. Sorted by minutes
+ * played, then plus-minus. Games without lineups add nothing.
+ */
+export function lineupStats(allGames: readonly GameRecord[]): LineupSummary[] {
+  const byKey = new Map<string, LineupSummary>();
+  for (const game of completedGames(allGames)) {
+    for (const line of game.state.lineups) {
+      const key = line.playerIds.join(',');
+      const sum = byKey.get(key) ?? {
+        playerIds: line.playerIds,
+        games: 0,
+        seconds: 0,
+        pointsFor: 0,
+        pointsAgainst: 0,
+        plusMinus: 0,
+      };
+      sum.games += 1;
+      sum.seconds += line.seconds;
+      sum.pointsFor += line.pointsFor;
+      sum.pointsAgainst += line.pointsAgainst;
+      sum.plusMinus += line.plusMinus;
+      byKey.set(key, sum);
+    }
+  }
+  return [...byKey.values()].sort((a, b) => b.seconds - a.seconds || b.plusMinus - a.plusMinus);
 }
