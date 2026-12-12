@@ -67,6 +67,8 @@ export function PlayerStatsPage() {
     );
   }
 
+  const signedAverage = (n: number, lang: string) =>
+    `${n > 0 ? '+' : n < 0 ? '−' : ''}${formatAverage(Math.abs(n), lang)}`;
   const shortDate = (iso: string) =>
     formatDate(iso, i18n.language, { day: 'numeric', month: 'short' });
   const maxPoints = Math.max(...summary.lines.map((l) => l.points), 4);
@@ -95,6 +97,20 @@ export function PlayerStatsPage() {
           />
           <StatTile label={t('stats.fourPlusGames')} value={summary.fourPlusFoulGames} />
           <StatTile label={t('stats.fouledOutGames')} value={summary.fouledOutGames} />
+          {summary.averages.minutes !== null ? (
+            <>
+              <StatTile
+                label={t('stats.minutes')}
+                value={formatAverage(summary.averages.minutes, i18n.language)}
+                detail={t('stats.perGame')}
+              />
+              <StatTile
+                label={t('stats.plusMinus')}
+                value={signedAverage(summary.averages.plusMinus ?? 0, i18n.language)}
+                detail={t('stats.perGame')}
+              />
+            </>
+          ) : null}
         </div>
       </Card>
 
