@@ -11,7 +11,10 @@ import {
   amendCommand,
   opponentFoulCommand,
   opponentScoreCommand,
+  lineupCommand,
   shotCommand,
+  substitutionCommand,
+  timeoutCommand,
   undoLastCommand,
 } from '../match/commands';
 import { replay } from '../match/replay';
@@ -393,11 +396,15 @@ class GameRecorder {
     return { match: this.match, state: replay(this.match, this.events) };
   }
 
-  push(event: NewMatchEvent): MatchEvent {
+  /**
+   * Records an event. Lineups, substitutions and timeouts draw their ids from `idRng`, a
+   * generator of their own, so adding them left every other figure of the demo unchanged.
+   */
+  push(event: NewMatchEvent, idRng: Rng = this.rng): MatchEvent {
     this.seq += 1;
     const full = {
       ...event,
-      id: this.rng.uuid(),
+      id: idRng.uuid(),
       matchId: this.match.id,
       deviceId: DEMO_RECORDER_DEVICE,
       seq: this.seq,
@@ -425,6 +432,9 @@ function playGame(
 ): MatchEvent[] {
   const rec = new GameRecorder(rng, match, startedAt);
   const ids = match.players.map((p) => p.playerId);
+  // Lineups, substitutions and timeouts come from their own generator (see push).
+  const bench = createRng(DEMO_SEED * 1000 + gameIndex);
+  rec.push(lineupCommand(rec.ctx(), ids.slice(0, 5)), bench);
   const regulation = 4;
   const overtime = plan.overtimeMargin !== undefined;
   const periods = overtime ? regulation + 1 : regulation;
@@ -503,7 +513,12 @@ function playGame(
     for (let i = rng.int(3, 5); i > 0; i -= 1) {
       steps.push(() => rec.push(opponentFoulCommand(rec.ctx())));
     }
-    for (const step of rng.shuffle(steps)) step();
+    const shuffled = rng.shuffle(steps);
+    const extras = benchMoments(bench, rec, shuffled.length);
+    shuffled.forEach((step, i) => {
+      extras.get(i)?.();
+      step();
+    });
 
     corrections(rng, rec, ids, gameIndex, period);
     if (gameIndex === 4 && period === 2) rec.push(benchTechnicalCommand(rec.ctx(), 'coach'));
@@ -512,6 +527,58 @@ function playGame(
   rec.push(endMatchCommand(rec.ctx()));
   match.updatedAt = rec.lastAt();
   return rec.events;
+}
+
+/**
+ * What a real bench does besides scoring, at random moments of a period: two or three
+ * substitutions with the time read on the scoreboard (a fouled-out player always goes
+ * out first), and sometimes a timeout for either team. Keyed by the step they precede.
+ */
+function benchMoments(rng: Rng, rec: GameRecorder, steps: number): Map<number, () => void> {
+  const moments = new Map<number, () => void>();
+  const subs = rng.int(2, 3);
+  const at = Array.from({ length: subs }, () => rng.int(0, Math.max(0, steps - 1))).sort(
+    (a, b) => a - b,
+  );
+  const length = rec.ctx().state.periodLength;
+  const times = Array.from({ length: subs }, () => rng.int(20, length - 30)).sort((a, b) => b - a);
+  at.forEach((index, n) => {
+    const previous = moments.get(index);
+    moments.set(index, () => {
+      previous?.();
+      substitute(rng, rec, times[n]!);
+    });
+  });
+  for (const team of ['us', 'them'] as const) {
+    if (!rng.chance(team === 'us' ? 0.5 : 0.4)) continue;
+    const index = rng.int(0, Math.max(0, steps - 1));
+    const previous = moments.get(index);
+    moments.set(index, () => {
+      previous?.();
+      if (rec.ctx().state.timeouts[team].remaining > 0) {
+        rec.push(timeoutCommand(rec.ctx(), team), rng);
+      }
+    });
+  }
+  return moments;
+}
+
+/** One or two players change, fouled-out players first; the time never goes back. */
+function substitute(rng: Rng, rec: GameRecorder, remaining: number): void {
+  const { state } = rec.ctx();
+  const court = state.onCourt ?? [];
+  const available = state.players
+    .filter((p) => !court.includes(p.playerId) && p.status !== 'fouled_out')
+    .map((p) => p.playerId);
+  const count = Math.min(Math.max(state.mustSubOut.length, rng.int(1, 2)), available.length);
+  if (count === 0) return;
+  const others = rng.shuffle(court.filter((id) => !state.mustSubOut.includes(id)));
+  const outIds = [...state.mustSubOut, ...others].slice(0, count);
+  const inIds = rng.shuffle(available).slice(0, count);
+  rec.push(
+    substitutionCommand(rec.ctx(), { remaining: Math.min(remaining, state.clock), inIds, outIds }),
+    rng,
+  );
 }
 
 /** A player who fouled out hands their planned shots to the bench (#14). */
