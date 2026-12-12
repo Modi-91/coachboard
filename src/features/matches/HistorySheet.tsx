@@ -9,9 +9,10 @@ import { formatDate } from '@/i18n/format';
 import { Badge } from '@/ui/components/Badge';
 import { Button } from '@/ui/components/Button';
 import { Dialog, DialogBody } from '@/ui/components/Dialog';
+import { TextField } from '@/ui/components/Field';
 import { cn } from '@/ui/cn';
 import { useToast } from '@/ui/toast';
-import { describeEvent, isEditable, periodLabel } from './labels';
+import { describeEvent, formatClock, isEditable, periodLabel } from './labels';
 import { PlayerGrid } from './PlayerGrid';
 import type { MatchContext } from './useMatch';
 
@@ -157,6 +158,11 @@ function EditForm({
   const [kind, setKind] = useState(payload.kind as (typeof FOUL_KINDS)[number] | undefined);
   const attempted = (payload.attempted as number | undefined) ?? 1;
   const [team, setTeam] = useState(payload.team as 'us' | 'them' | undefined);
+  const [clock, setClock] = useState(
+    typeof payload.remaining === 'number' ? formatClock(payload.remaining) : '',
+  );
+  const clockMatch = /^(\d{1,2}):([0-5]\d)$/.exec(clock.trim());
+  const remaining = clockMatch ? Number(clockMatch[1]) * 60 + Number(clockMatch[2]) : null;
 
   const option = (selected: boolean) =>
     cn(
@@ -166,7 +172,15 @@ function EditForm({
 
   return (
     <div className="flex flex-col gap-4">
-      {item.event.type === 'timeout' ? (
+      {item.event.type === 'substitution' ? (
+        <TextField
+          label={t('history.subTime')}
+          hint={t('history.subTimeHint')}
+          inputMode="numeric"
+          value={clock}
+          onChange={(e) => setClock(e.target.value)}
+        />
+      ) : item.event.type === 'timeout' ? (
         <div className="grid grid-cols-2 gap-2">
           {(['us', 'them'] as const).map((side) => (
             <button
@@ -229,8 +243,10 @@ function EditForm({
       <Button
         size="lg"
         block
+        disabled={item.event.type === 'substitution' && remaining === null}
         onClick={() => {
           const patch: Patch = {};
+          if (remaining !== null && remaining !== payload.remaining) patch.remaining = remaining;
           if (playerId !== payload.playerId) patch.playerId = playerId;
           if (team && team !== payload.team) patch.team = team;
           if (made !== payload.made) patch.made = made;

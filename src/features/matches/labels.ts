@@ -13,6 +13,17 @@ export function periodLabel(
   return t(long ? `periods.${kind}_long` : `periods.${kind}`, { n });
 }
 
+/** Signed figure for a plus-minus: +4, −3, 0. */
+export function signed(n: number): string {
+  return n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0';
+}
+
+/** Seconds as a game clock: 452 → "7:32". */
+export function formatClock(seconds: number): string {
+  const s = Math.max(0, Math.round(seconds));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
 export function jerseyOf(match: Pick<Match, 'players'>, playerId: string): string {
   return match.players.find((player) => player.playerId === playerId)?.jersey ?? '?';
 }
@@ -57,6 +68,15 @@ export function describeEvent(
       return t('history.items.lineup', {
         jerseys: event.payload.playerIds.map((id) => `#${jersey(id)}`).join(' '),
       });
+    case 'substitution': {
+      const p = payload as typeof event.payload;
+      const list = (ids: string[]) => ids.map((id) => `#${jersey(id)}`).join(' ');
+      return t('history.items.substitution', {
+        time: formatClock(p.remaining),
+        in: list(p.inIds),
+        out: list(p.outIds),
+      });
+    }
     case 'timeout': {
       const p = payload as typeof event.payload;
       return t('history.items.timeout', {

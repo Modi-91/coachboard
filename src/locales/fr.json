@@ -136,7 +136,9 @@
     "EVENT_NOT_FOUND": "Action introuvable.",
     "NO_PLAYERS_SELECTED": "Sélectionnez au moins un joueur.",
     "NO_TIMEOUTS_LEFT": "Cette équipe n'a plus de temps-mort dans cette mi-temps ou prolongation.",
-    "INVALID_LINEUP": "Choisissez exactement cinq joueurs différents de ce match."
+    "INVALID_LINEUP": "Choisissez exactement cinq joueurs différents de ce match.",
+    "INVALID_SUBSTITUTION": "Autant de joueurs doivent entrer que sortir, du banc vers le terrain.",
+    "INVALID_REMAINING_TIME": "Ce temps est après le dernier saisi : le chrono ne fait que descendre."
   },
   "periods": {
     "Q": "QT{{n}}",
@@ -274,7 +276,8 @@
       "end": "Match terminé",
       "timeout_one": "Temps-mort {{team}} · {{count}} restant",
       "timeout_other": "Temps-mort {{team}} · {{count}} restants",
-      "lineup": "Sur le terrain : {{jerseys}}"
+      "lineup": "Sur le terrain : {{jerseys}}",
+      "substitution": "Entrée {{in}} · sortie {{out}}"
     },
     "undoToast": "Annuler",
     "timeout": "Temps-mort",
@@ -291,7 +294,21 @@
     "lineupSkip": "Passer",
     "lineupSave": "Valider",
     "showBench": "Banc ({{count}})",
-    "benchPlayers": "Banc"
+    "benchPlayers": "Banc",
+    "substitution": "Changement",
+    "substitutionTitle": "Changement",
+    "subTime": "Temps restant dans la période",
+    "subTimeLabel": "Temps restant",
+    "subTimeConfirm": "Suivant : entrées",
+    "subTimeReset": "Revenir au dernier temps",
+    "subTimeErase": "Effacer",
+    "subTimeTooLate": "Doit être {{time}} ou moins : le chrono ne fait que descendre.",
+    "subIn": "Qui entre ?",
+    "subNoBench": "Aucun joueur disponible sur le banc.",
+    "subNext_one": "Suivant : qui sort ({{count}})",
+    "subNext_other": "Suivant : qui sort ({{count}})",
+    "subOut": "Qui sort ? {{count}}/{{size}}",
+    "subSave": "Valider le changement"
   },
   "history": {
     "title": "Historique",
@@ -316,11 +333,14 @@
       "amend": "Correction : {{target}}",
       "match_end": "Fin du match",
       "timeout": "Temps-mort · {{team}}",
-      "lineup": "Sur le terrain : {{jerseys}}"
+      "lineup": "Sur le terrain : {{jerseys}}",
+      "substitution": "{{time}} · entrée {{in}} · sortie {{out}}"
     },
     "editTitle": "Modifier l'action",
     "made": "marqué",
-    "missed": "raté"
+    "missed": "raté",
+    "subTime": "Temps restant (m:ss)",
+    "subTimeHint": "Par exemple 7:32"
   },
   "summary": {
     "title": "Récapitulatif du match",
@@ -345,7 +365,12 @@
     "coachTechs": "Techniques du coach",
     "benchTechs": "Techniques du banc",
     "endNow": "Terminer le match maintenant",
-    "endHint": "Le match est encore en cours. Le terminer affiche le récapitulatif final ; vous pourrez encore reprendre la saisie."
+    "endHint": "Le match est encore en cours. Le terminer affiche le récapitulatif final ; vous pourrez encore reprendre la saisie.",
+    "min": "MIN",
+    "plusMinus": "+/−",
+    "lineups": "Cinqs",
+    "five": "Cinq",
+    "forAgainst": "Pour–contre"
   },
   "stats": {
     "title": "Statistiques",
@@ -435,7 +460,9 @@
     "gameLog": "Match par match",
     "scoreFlow": "Évolution de l'écart",
     "scoreFlowAria": "Évolution de l'écart au score pendant le match, score final {{us}} à {{them}}",
-    "scoreFlowHint": "Au-dessus de 0 : nous menons. En dessous : l'adversaire mène. Un point par panier."
+    "scoreFlowHint": "Au-dessus de 0 : nous menons. En dessous : l'adversaire mène. Un point par panier.",
+    "minutes": "Minutes",
+    "plusMinus": "Plus-moins"
   },
   "ai": {
     "title": "Assistant IA",
@@ -606,6 +633,7 @@
       "get_match_summary": "Résumé d'un match",
       "get_team_stats": "Statistiques de l'équipe",
       "get_player_stats": "Statistiques d'un joueur",
+      "get_lineup_stats": "Cinqs",
       "get_shot_chart_by_zone": "Tirs par zone",
       "get_foul_report": "Rapport de fautes",
       "compare_periods": "Comparaison des périodes",
@@ -619,6 +647,7 @@
       "get_match_summary": "Contre {{opponent}} : {{us}}-{{them}}",
       "get_team_stats": "{{games}} match(s) : {{won}} V, {{lost}} D",
       "get_player_stats": "{{player}} sur {{games}} match(s)",
+      "get_lineup_stats": "{{count}} cinq(s) comparé(s)",
       "get_shot_chart_by_zone": "{{shots}} tirs répartis par zone",
       "get_foul_report": "{{fouls}} fautes analysées",
       "compare_periods": "{{periods}} périodes comparées",
