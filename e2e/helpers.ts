@@ -37,6 +37,9 @@ export async function score(page: Page): Promise<[number, number]> {
  * same scale as the court drawing: 15.7 m wide with a 0.35 m margin.
  */
 export async function tapCourt(page: Page, x: number, y: number) {
+  // The previous dialog closes only once its event is saved. Until then, a tap on the
+  // court lands on the dialog's backdrop, which closes it and records nothing.
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
   const court = page
     .getByRole('img', { name: /tap to record a shot/ })
     .locator('canvas')
