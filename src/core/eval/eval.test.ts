@@ -34,6 +34,8 @@ const IDEAL_CALLS: Record<string, Omit<ToolCall, 'id'>[]> = {
       },
     },
   ],
+  'best-five': [{ name: 'get_lineup_stats', input: {} }],
+  'minutes-not-recorded': [{ name: 'get_player_stats', input: { player: '7' } }],
   'weakest-quarter': [{ name: 'compare_periods', input: {} }],
   'shot-zones': [{ name: 'get_shot_chart_by_zone', input: {} }],
   'play-of-the-week': [{ name: 'search_playbook', input: {} }],

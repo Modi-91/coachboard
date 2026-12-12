@@ -2,7 +2,7 @@
  * Tool descriptions sent to the model. Versioned on purpose: any change here can change
  * the agent's behaviour, so bump TOOL_DESCRIPTIONS_VERSION and re-run the model evaluation.
  */
-export const TOOL_DESCRIPTIONS_VERSION = '1.2.0';
+export const TOOL_DESCRIPTIONS_VERSION = '1.3.0';
 
 export const TOOL_DESCRIPTIONS = {
   list_matches:
@@ -11,18 +11,24 @@ export const TOOL_DESCRIPTIONS = {
     'Call it first when the coach mentions a game by opponent or date, to get its match_id.',
   get_match_summary:
     'Box score of one game: final score, score by period, result, team shooting (2 pts, 3 pts, ' +
-    'free throws, with percentages), every player line (points, shooting, fouls), largest lead ' +
-    'and deficit, players who fouled out, technical fouls, timeouts taken by each team per ' +
-    'period. Without match_id: the most recent ' +
-    'completed game.',
+    'free throws, with percentages), every player line (points, shooting, fouls, and minutes ' +
+    'and plus-minus when the coach recorded lineups, null otherwise), largest lead and deficit, ' +
+    'players who fouled out, technical fouls, timeouts taken by each team per period. Without ' +
+    'match_id: the most recent completed game.',
   get_team_stats:
     'Season figures over completed games: wins and losses, average points for and against, ' +
     'team shooting by type and by court zone, results game by game, and one line per player ' +
     '(games, points per game, shooting, fouls per game). Optionally only the last N games.',
   get_player_stats:
     'One player over completed games: points and fouls per game, shooting by type and by zone ' +
-    'compared with the team, games with 4 fouls or more, fouled-out games, and the game-by-game ' +
+    'compared with the team, games with 4 fouls or more, fouled-out games, minutes and ' +
+    'plus-minus per game (null when lineups were not recorded), and the game-by-game ' +
     'log. The player is given by jersey number (e.g. "12") or, if names are shared, by name.',
+  get_lineup_stats:
+    'The fives (groups of 5 players on court together) with their minutes, points for and ' +
+    'against, plus-minus and plus-minus per 10 minutes, best first. For one game or summed ' +
+    'over completed games (optionally the last N). Only games where the coach recorded ' +
+    'lineups count; if none did, say that minutes and fives are not recorded.',
   get_shot_chart_by_zone:
     'Made and attempted shots and percentage for each court zone (paint, mid-range, left and ' +
     'right corner three, left and right wing three, top of the key three). Can be narrowed to ' +

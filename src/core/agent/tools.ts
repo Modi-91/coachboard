@@ -8,6 +8,7 @@ import {
   completedGames,
   heavyFoulGames,
   periodKey,
+  lineupStats,
   playerSummary,
   scoreFlow,
   seasonSummary,
@@ -224,6 +225,9 @@ const listMatches: AgentTool = {
   },
 };
 
+/** Playing time in minutes with one decimal; null when lineups were not recorded. */
+const minutesOf = (seconds: number | null) => (seconds === null ? null : round1(seconds / 60));
+
 /** Timeouts taken by each team, in total and per period (overtimes included). */
 function timeoutsView(match: Pick<Match, 'format'>, state: MatchState) {
   const { us, them } = state.timeouts;
@@ -266,6 +270,8 @@ const getMatchSummary: AgentTool = {
         free_throws: splitView({ made: line.shooting.ftm, attempted: line.shooting.fta }),
         fouls: line.fouls.total,
         fouled_out: line.status === 'fouled_out',
+        minutes: minutesOf(line.seconds),
+        plus_minus: line.plusMinus,
       }));
     return {
       data: {
@@ -280,6 +286,7 @@ const getMatchSummary: AgentTool = {
         team_fouls_by_period: state.teamFoulsByPeriod.us,
         technicals: { coach: state.coach.coachTechnicals, bench: state.coach.benchTechnicals },
         timeouts: timeoutsView(match, state),
+        lineups_recorded: state.lineups.length > 0,
       },
       summary: {
         key: 'get_match_summary',
@@ -361,6 +368,10 @@ const getPlayerStats: AgentTool = {
         games: ps.games,
         points_per_game: ps.averages ? round1(ps.averages.points) : null,
         fouls_per_game: ps.averages ? round1(ps.averages.fouls) : null,
+        minutes_per_game:
+          ps.averages?.minutes !== null && ps.averages ? round1(ps.averages.minutes) : null,
+        plus_minus_per_game:
+          ps.averages?.plusMinus !== null && ps.averages ? round1(ps.averages.plusMinus) : null,
         shooting: shootingView(ps.shooting),
         zones: SHOT_ZONES.map((zone) => ({
           zone,
@@ -382,6 +393,8 @@ const getPlayerStats: AgentTool = {
           points: line.points,
           fouls: line.fouls,
           fouled_out: line.fouledOut,
+          minutes: minutesOf(line.seconds),
+          plus_minus: line.plusMinus,
           field_goals: splitView(line.shooting.fg),
           three_points: splitView(line.shooting.fg3),
           free_throws: splitView(line.shooting.ft),
@@ -675,11 +688,66 @@ const draftPlay: AgentTool<typeof draftPlayInputSchema> = {
   },
 };
 
+const getLineupStats: AgentTool = {
+  name: 'get_lineup_stats',
+  kind: 'read',
+  input: z.object({
+    match_id: matchIdField.optional(),
+    last_n_games: lastNField.optional(),
+    min_minutes: z
+      .number()
+      .min(0)
+      .max(60)
+      .optional()
+      .describe('Leave out fives that played fewer minutes in total (default 2).'),
+  }),
+  run(
+    {
+      match_id,
+      last_n_games,
+      min_minutes,
+    }: { match_id?: string | undefined; last_n_games?: number | undefined; min_minutes?: number },
+    ctx,
+  ) {
+    const games = match_id ? [findGame(ctx, match_id)] : lastGames(ctx, last_n_games);
+    const all = match_id
+      ? games[0]!.state.lineups.map((line) => ({ ...line, games: 1 }))
+      : lineupStats(games);
+    const tracked = games.filter((g) => g.state.lineups.length > 0).length;
+    const fives = all
+      .filter((line) => line.seconds >= (min_minutes ?? 2) * 60)
+      .map((line) => ({
+        players: line.playerIds.map((id) => playerRef(ctx, id)),
+        games: line.games,
+        minutes: round1(line.seconds / 60),
+        points_for: line.pointsFor,
+        points_against: line.pointsAgainst,
+        plus_minus: line.plusMinus,
+        plus_minus_per_10_min:
+          line.seconds > 0 ? round1((line.plusMinus * 600) / line.seconds) : null,
+      }))
+      .sort((a, b) => b.plus_minus - a.plus_minus || b.minutes - a.minutes);
+    return {
+      data: {
+        games_in_scope: games.length,
+        games_with_lineups: tracked,
+        note:
+          tracked === 0
+            ? 'Lineups were not recorded in these games: minutes, plus-minus and fives are unknown.'
+            : 'Only games where the coach recorded the five on court count.',
+        fives,
+      },
+      summary: { key: 'get_lineup_stats', values: { count: fives.length } },
+    };
+  },
+};
+
 export const AGENT_TOOLS: readonly AgentTool[] = [
   listMatches,
   getMatchSummary,
   getTeamStats,
   getPlayerStats,
+  getLineupStats,
   getShotChartByZone,
   getFoulReport,
   comparePeriods,
