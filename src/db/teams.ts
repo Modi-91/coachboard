@@ -8,6 +8,7 @@ import {
   type Team,
   type TeamInput,
 } from '@/core/schemas/team';
+import { createBulkRepository } from './bulk';
 import { db as defaultDb, type CoachBoardDB } from './db';
 
 function parseOrThrow<T>(
@@ -38,15 +39,9 @@ export function createTeamRepository(db: CoachBoardDB = defaultDb) {
       return team;
     },
 
-    /** Deletes a team, its roster, its games and their events in one transaction. */
+    /** Deletes a team, its roster, its games, their events and its practice plans. */
     async deleteTeam(id: string): Promise<void> {
-      await db.transaction('rw', [db.teams, db.players, db.matches, db.events], async () => {
-        const matchIds = await db.matches.where('teamId').equals(id).primaryKeys();
-        await db.events.where('matchId').anyOf(matchIds).delete();
-        await db.matches.where('teamId').equals(id).delete();
-        await db.players.where('teamId').equals(id).delete();
-        await db.teams.delete(id);
-      });
+      await createBulkRepository(db).deleteTeams([id]);
     },
 
     async listTeams(): Promise<Team[]> {

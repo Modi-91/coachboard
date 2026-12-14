@@ -48,7 +48,8 @@ Out of scope for v1: any server, player and coach accounts, and automatic sync. 
   - a clear warning explains where the key is stored and recommends a key with a spending limit;
   - without a key, **every non-AI feature remains available**.
 - **Sharing between people, without any server**, through files and QR codes:
-  - export and import of a game, the playbook or the team as a `.json` file, shared with the phone's share sheet;
+  - export and import of a game, the playbook or the team as a `.json` file, shared with the phone's share sheet (as `.txt` when the browser refuses `.json`, as Chrome on Android does);
+  - **bulk actions** on the teams, games and playbook lists: a selection mode, deletion confirmed with the real cascade and undoable for 10 seconds (games in progress cannot be selected), and export of the selection as one file: `coachboard-bundle` (teams and/or games, never giving the right to record) or `coachboard-play`, or CSV spreadsheets (roster, results, player stats) with the separator and decimals of the app language;
   - **handing live entry from one phone to another** (coach to assistant): by file first. A QR code holds about 3 KB, too little for a full game, so QR codes are only for small content or as a **numbered sequence of QR codes** reassembled with verification. After the hand-off, **the first phone becomes read-only** for that game;
   - players import the playbook and statistics read-only.
 

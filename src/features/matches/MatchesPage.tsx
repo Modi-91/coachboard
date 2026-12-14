@@ -14,8 +14,13 @@ import { EmptyState } from '@/ui/components/EmptyState';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { ListSkeleton } from '@/ui/components/Skeleton';
 import { ReceiveDialog } from '@/features/share/ReceiveDialog';
+import { BulkActions } from '@/features/bulk/BulkActions';
+import { SelectableItem } from '@/ui/selection/SelectableItem';
+import { SelectionHeader } from '@/ui/selection/SelectionBar';
+import { useSelection } from '@/ui/selection/useSelection';
 
 const statusTone = { live: 'accent', finished: 'warning', validated: 'neutral' } as const;
+const NO_ROWS: never[] = [];
 
 export function MatchesPage() {
   const [receiving, setReceiving] = useState(false);
@@ -33,6 +38,12 @@ export function MatchesPage() {
     );
     return { teamCount, rows };
   });
+  // A game in progress is never selected: it stays a plain link.
+  const selection = useSelection(
+    data?.rows ?? NO_ROWS,
+    ({ match }) => match.id,
+    ({ match }) => match.status !== 'live',
+  );
 
   return (
     <>
@@ -90,53 +101,70 @@ export function MatchesPage() {
           }
         />
       ) : (
-        <ul className="flex flex-col gap-3">
-          {data.rows.map(({ match, score }) => {
-            const result =
-              score.us > score.them ? 'made' : score.us < score.them ? 'missed' : 'neutral';
-            return (
-              <li key={match.id}>
-                <Link
-                  to={matchHref(match)}
-                  className="group rounded-card border-border bg-surface hover:border-accent/60 flex min-h-20 items-center gap-4 border p-4 transition-colors"
-                >
-                  <div className="min-w-0 flex-1">
-                    <p className="text-muted text-sm">
-                      {formatDate(match.date, i18n.language, {
-                        weekday: 'short',
-                        day: 'numeric',
-                        month: 'short',
-                      })}
-                      {data.teamCount > 1 ? ` · ${match.teamName}` : ''}
-                      {match.competition ? ` · ${match.competition}` : ''}
-                    </p>
-                    {/* The opponent first: the team is the same on most games of a coach. */}
-                    <p className="truncate text-lg font-semibold">
-                      <span className="text-muted text-base font-medium">
-                        {match.venue === 'home' ? t('matches.vs') : t('matches.at')}
-                      </span>{' '}
-                      {match.opponent}
-                    </p>
-                    {/* Validated is the normal end state: only live and unchecked games stand out. */}
-                    {match.status !== 'validated' ? (
-                      <div className="mt-1">
-                        <Badge tone={statusTone[match.status]}>
-                          {t(`matches.status.${match.status}`)}
-                        </Badge>
-                      </div>
-                    ) : null}
-                  </div>
-                  <p
-                    className={`tabular text-2xl font-bold ${result === 'made' ? 'text-made' : result === 'missed' ? 'text-missed' : 'text-text'}`}
+        <div className="flex flex-col gap-3">
+          <SelectionHeader selection={selection} />
+          <ul className="flex flex-col gap-3">
+            {data.rows.map(({ match, score }) => {
+              const result =
+                score.us > score.them ? 'made' : score.us < score.them ? 'missed' : 'neutral';
+              const label = `${formatDate(match.date, i18n.language, { day: 'numeric', month: 'short' })} · ${match.venue === 'home' ? t('matches.vs') : t('matches.at')} ${match.opponent} · ${score.us}–${score.them}`;
+              const live = match.status === 'live';
+              return (
+                <li key={match.id}>
+                  <SelectableItem
+                    selecting={selection.active && !live}
+                    checked={selection.isSelected(match.id)}
+                    onToggle={() => selection.toggle(match.id)}
+                    label={label}
+                    to={matchHref(match)}
+                    className="group rounded-card border-border bg-surface hover:border-accent/60 flex min-h-20 items-center gap-4 border p-4 transition-colors"
                   >
-                    {score.us}–{score.them}
-                  </p>
-                  <ChevronRight className="text-muted size-5" aria-hidden />
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-muted text-sm">
+                        {formatDate(match.date, i18n.language, {
+                          weekday: 'short',
+                          day: 'numeric',
+                          month: 'short',
+                        })}
+                        {data.teamCount > 1 ? ` · ${match.teamName}` : ''}
+                        {match.competition ? ` · ${match.competition}` : ''}
+                      </p>
+                      {/* The opponent first: the team is the same on most games of a coach. */}
+                      <p className="truncate text-lg font-semibold">
+                        <span className="text-muted text-base font-medium">
+                          {match.venue === 'home' ? t('matches.vs') : t('matches.at')}
+                        </span>{' '}
+                        {match.opponent}
+                      </p>
+                      {/* Validated is the normal end state: only live and unchecked games stand out. */}
+                      {match.status !== 'validated' ? (
+                        <div className="mt-1">
+                          <Badge tone={statusTone[match.status]}>
+                            {t(`matches.status.${match.status}`)}
+                          </Badge>
+                        </div>
+                      ) : null}
+                      {selection.active && live ? (
+                        <p className="text-muted mt-1 text-xs">
+                          {t('selection.liveNotSelectable')}
+                        </p>
+                      ) : null}
+                    </div>
+                    <p
+                      className={`tabular text-2xl font-bold ${result === 'made' ? 'text-made' : result === 'missed' ? 'text-missed' : 'text-text'}`}
+                    >
+                      {score.us}–{score.them}
+                    </p>
+                    {selection.active && !live ? null : (
+                      <ChevronRight className="text-muted size-5" aria-hidden />
+                    )}
+                  </SelectableItem>
+                </li>
+              );
+            })}
+          </ul>
+          <BulkActions kind="matches" selection={selection} />
+        </div>
       )}
     </>
   );

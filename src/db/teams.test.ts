@@ -1,6 +1,20 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { CoachBoardDB } from './db';
+import { loadDemoData } from './demo';
+import { createMatchRepository } from './matches';
 import { createTeamRepository, type TeamRepository } from './teams';
+import { createTrainingPlanRepository, type NewTrainingPlan } from './trainingPlans';
+
+const plan = (teamId: string): NewTrainingPlan => ({
+  teamId,
+  date: '2026-12-05',
+  title: 'Defense',
+  durationMinutes: 60,
+  focus: [],
+  blocks: [{ title: 'Shell drill', minutes: 20, objective: 'Help side' }],
+  rationale: '',
+  source: 'coach',
+});
 
 let db: CoachBoardDB;
 let repo: TeamRepository;
@@ -53,6 +67,40 @@ describe('team repository', () => {
     await repo.deleteTeam(team.id);
     expect(await db.players.count()).toBe(0);
     expect(await repo.getTeam(team.id)).toBeUndefined();
+  });
+
+  it('deletes a team with its roster, games, events and practice plans, and nothing else', async () => {
+    const other = await loadDemoData('en', db, new Date('2026-12-02T10:00:00'));
+    const before = {
+      players: await db.players.count(),
+      matches: await db.matches.count(),
+      events: await db.events.count(),
+      plays: await db.plays.count(),
+    };
+    const team = await repo.createTeam({ name: 'Lions' });
+    const p = await repo.addPlayer(team.id, { firstName: 'A', lastName: 'B', usualJersey: '4' });
+    const matches = createMatchRepository(db);
+    const match = await matches.createMatch({
+      teamId: team.id,
+      date: '2026-12-03',
+      opponent: 'Wolves',
+      competition: '',
+      venue: 'home',
+      format: 'quarters',
+      players: [{ playerId: p.id, jersey: '4', firstName: 'A', lastName: 'B' }],
+    });
+    await matches.appendEvent(match.id, { type: 'opponent_foul', period: 1, payload: {} });
+    const plans = createTrainingPlanRepository(db);
+    await plans.add(plan(team.id));
+    const kept = await plans.add(plan(other.teamId));
+
+    await repo.deleteTeam(team.id);
+    expect(await db.teams.get(team.id)).toBeUndefined();
+    expect(await db.players.count()).toBe(before.players);
+    expect(await db.matches.count()).toBe(before.matches);
+    expect(await db.events.count()).toBe(before.events);
+    expect(await db.plays.count()).toBe(before.plays);
+    expect((await db.trainingPlans.toArray()).map((p) => p.id)).toEqual([kept.id]);
   });
 
   it('refuses players for unknown teams or with invalid jerseys', async () => {

@@ -6,11 +6,13 @@ import type { TrainingPlan } from '@/core/schemas/training';
 import type { Play } from '@/core/playbook';
 import {
   BACKUP_FORMAT,
+  BUNDLE_FILE_FORMAT,
   MATCH_FILE_FORMAT,
   parseSharedFile,
   SHARE_SCHEMA_VERSION,
   TEAM_FILE_FORMAT,
   type Backup,
+  type BundleFile,
   type MatchFile,
   type TeamFile,
 } from '@/core/share';
@@ -32,6 +34,7 @@ export type ImportResult =
     }
   | { kind: 'team'; teamId: string; name: string; players: number }
   | { kind: 'plays'; count: number; firstId: string | null }
+  | { kind: 'bundle'; teams: number; matches: number; events: number }
   | {
       kind: 'backup';
       teams: number;
@@ -121,17 +124,51 @@ export function createShareRepository(db: CoachBoardDB = defaultDb) {
     });
   }
 
+  /** Keeps the most recent version of each team and player (call inside a transaction). */
+  async function mergeRoster(teams: readonly Team[], players: readonly Player[]) {
+    for (const team of teams) {
+      await db.teams.put(newer(await db.teams.get(team.id), team, (t) => t.updatedAt));
+    }
+    for (const player of players) {
+      await db.players.put(newer(await db.players.get(player.id), player, (p) => p.updatedAt));
+    }
+  }
+
   async function importTeam(file: TeamFile): Promise<ImportResult> {
     return db.transaction('rw', [db.teams, db.players], async () => {
-      await db.teams.put(newer(await db.teams.get(file.team.id), file.team, (t) => t.updatedAt));
-      for (const player of file.players) {
-        await db.players.put(newer(await db.players.get(player.id), player, (p) => p.updatedAt));
-      }
+      await mergeRoster([file.team], file.players);
       return {
         kind: 'team' as const,
         teamId: file.team.id,
         name: file.team.name,
         players: file.players.length,
+      };
+    });
+  }
+
+  /**
+   * A bundle never gives the right to record a game: like a game shared without hand-off,
+   * each game keeps the device it already had (or the one in the file).
+   */
+  async function importBundle(file: BundleFile): Promise<ImportResult> {
+    return db.transaction('rw', [db.teams, db.players, db.matches, db.events], async () => {
+      await mergeRoster(file.teams, file.players);
+      let events = 0;
+      for (const match of file.matches) {
+        await ensureTeamFor(match);
+        const own = file.events.filter((e) => e.matchId === match.id);
+        const result = await mergeMatch(
+          match,
+          own,
+          (existing) => existing?.editorDeviceId ?? match.editorDeviceId,
+        );
+        events += result.added;
+      }
+      return {
+        kind: 'bundle' as const,
+        teams: new Set([...file.teams.map((t) => t.id), ...file.matches.map((m) => m.teamId)]).size,
+        matches: file.matches.length,
+        events,
       };
     });
   }
@@ -219,6 +256,46 @@ export function createShareRepository(db: CoachBoardDB = defaultDb) {
       };
     },
 
+    /**
+     * Several teams (with or without their games) and/or games, in one file. Games keep
+     * their recording device: the file never hands a game over.
+     */
+    async exportBundle({
+      teamIds = [],
+      matchIds = [],
+      includeMatches = true,
+    }: {
+      teamIds?: readonly string[];
+      matchIds?: readonly string[];
+      includeMatches?: boolean;
+    }): Promise<BundleFile> {
+      return db.transaction('r', [db.teams, db.players, db.matches, db.events], async () => {
+        const teams = (await db.teams.bulkGet([...teamIds])).filter((t): t is Team => !!t);
+        const ids = teams.map((t) => t.id);
+        const players = await db.players.where('teamId').anyOf(ids).toArray();
+        const teamMatches = includeMatches
+          ? await db.matches.where('teamId').anyOf(ids).toArray()
+          : [];
+        const picked = (await db.matches.bulkGet([...matchIds])).filter(
+          (m): m is Match => !!m && !teamMatches.some((t) => t.id === m.id),
+        );
+        const matches = [...teamMatches, ...picked].sort((a, b) => a.date.localeCompare(b.date));
+        const events = await db.events
+          .where('matchId')
+          .anyOf(matches.map((m) => m.id))
+          .toArray();
+        return {
+          format: BUNDLE_FILE_FORMAT,
+          schema_version: SHARE_SCHEMA_VERSION,
+          exported_at: now(),
+          teams,
+          players,
+          matches,
+          events,
+        };
+      });
+    },
+
     /** Full backup: every team, game, event, play and practice plan. Never the AI key. */
     async createBackup(): Promise<Backup> {
       const { deviceId } = await settings.load();
@@ -268,6 +345,8 @@ export function createShareRepository(db: CoachBoardDB = defaultDb) {
           return importTeam(shared.file);
         case 'coachboard-backup':
           return restore(shared.file);
+        case 'coachboard-bundle':
+          return importBundle(shared.file);
         case 'coachboard-play': {
           const imported = await plays.importFile(text);
           return { kind: 'plays', count: imported.length, firstId: imported[0]?.id ?? null };

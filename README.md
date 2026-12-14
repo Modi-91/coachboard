@@ -17,6 +17,7 @@
 - **Playbook editor**: FIBA court, drag-and-drop players and ball, move / pass / dribble / screen arrows, several steps per play with an animated playback, PNG export.
 - **AI assistant** that calls typed tools over your data, cites every figure it uses, and runs **by default on a free local model with Ollama** (no key, no account). Plug in your own API key (Claude recommended, OpenAI or any OpenAI-compatible API) for more power and reliability.
 - **Sharing without a server**: export a game, the playbook or the team as a file, or as a sequence of QR codes, and hand the live game over to another phone.
+- **Select, delete and export in bulk**: on the teams, games and playbook lists, _Select_ turns rows into checkboxes; delete the selection (with the real volumes shown first and _Undo_ for 10 seconds) or export it as one CoachBoard file or as a spreadsheet (roster, results, player stats in `.csv`, ready for Excel, Google Sheets or Numbers).
 - **Bilingual**: English and French, chosen at first launch.
 
 ## Screenshots
@@ -51,6 +52,21 @@ Everything lives on your device (IndexedDB), so the device is the only copy.
 - The app asks the browser for **persistent storage**; _Settings_ shows whether it was granted. On iPhone, Safari can erase the data of a site that was not used for a few weeks: installing the app on the home screen and opening it regularly protects it.
 - **Back up regularly**: _Settings → Back up now_ saves one file with all teams, games and plays. The app reminds you after each validated game and when the last backup is more than 7 days old. _Restore a backup_ validates the file before merging it.
 - Your AI key is never included in backups or exports.
+
+### File formats
+
+Every CoachBoard file is JSON with a `format` and a `schema_version` (currently 5), validated in full before anything is merged. The app recognizes a file by its `format`, never by its extension: on Android, where Chrome refuses to share `.json` files, the same content is shared as `.txt` and imports the same way.
+
+| Format              | Holds                                                   | Made by                                  |
+| ------------------- | ------------------------------------------------------- | ---------------------------------------- |
+| `coachboard-match`  | One game and its events (optionally a live hand-off)    | Share on a game                          |
+| `coachboard-team`   | One team and its roster                                 | Share on a team                          |
+| `coachboard-play`   | 1 to 200 plays                                          | Playbook → Select → Export               |
+| `coachboard-bundle` | Teams (with or without their games) or games, read-only | Teams or Games → Select → Export (.json) |
+| `coachboard-backup` | Everything except the AI key and device settings        | Settings → Back up now                   |
+| CSV (`;` in French) | Roster, results or player stats, UTF-8 with BOM         | Teams or Games → Select → Export (.csv)  |
+
+A bundle never lets the receiving phone record a game; only a hand-off does. An app older than schema version 5 does not know the bundle format and answers "not a CoachBoard file".
 
 ## AI assistant: Ollama by default, your own key for more power
 

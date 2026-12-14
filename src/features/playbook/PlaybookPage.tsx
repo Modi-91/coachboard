@@ -1,14 +1,16 @@
 import { useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useTranslation } from 'react-i18next';
-import { BookOpen, FileUp, Plus, Search, Share2 } from 'lucide-react';
+import { BookOpen, FileUp, Plus, Search } from 'lucide-react';
 import { newId } from '@/core/ids';
 import { PLAY_CATEGORIES, playFromTemplate, TEMPLATE_IDS, type TemplateId } from '@/core/playbook';
 import { playRepository } from '@/db/plays';
-import { shareFileName } from '@/core/share';
+import { BulkActions } from '@/features/bulk/BulkActions';
 import { ReceiveDialog } from '@/features/share/ReceiveDialog';
-import { ShareDialog } from '@/features/share/ShareDialog';
+import { SelectableItem } from '@/ui/selection/SelectableItem';
+import { SelectionHeader } from '@/ui/selection/SelectionBar';
+import { useSelection } from '@/ui/selection/useSelection';
 import { Badge } from '@/ui/components/Badge';
 import { Button } from '@/ui/components/Button';
 import { Dialog, DialogBody, DialogFooter } from '@/ui/components/Dialog';
@@ -108,7 +110,6 @@ export function PlaybookPage() {
   const [category, setCategory] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [receiving, setReceiving] = useState(false);
-  const [sharingAll, setSharingAll] = useState(false);
 
   const visible = useMemo(() => {
     const q = fold(query.trim());
@@ -118,6 +119,9 @@ export function PlaybookPage() {
         (!q || fold([play.name, ...play.tags, play.description].join(' ')).includes(q)),
     );
   }, [plays, query, category]);
+
+  // Only plays shown (search and category applied) can be selected.
+  const selection = useSelection(visible, (play) => play.id);
 
   const used = new Set((plays ?? []).map((p) => p.category));
 
@@ -181,13 +185,6 @@ export function PlaybookPage() {
             >
               {t('playbook.import')}
             </Button>
-            <Button
-              variant="secondary"
-              icon={<Share2 className="size-5" aria-hidden />}
-              onClick={() => setSharingAll(true)}
-            >
-              {t('playbook.exportAll')}
-            </Button>
           </div>
           <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="group">
             {[null, ...PLAY_CATEGORIES.filter((c) => used.has(c))].map((item) => (
@@ -208,11 +205,17 @@ export function PlaybookPage() {
             ))}
           </div>
           {visible.length === 0 ? <p className="text-muted">{t('playbook.noMatch')}</p> : null}
+          <SelectionHeader selection={selection} />
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {visible.map((play) => (
               <li key={play.id}>
-                <Link
+                <SelectableItem
+                  selecting={selection.active}
+                  checked={selection.isSelected(play.id)}
+                  onToggle={() => selection.toggle(play.id)}
+                  label={play.name}
                   to={`/playbook/${play.id}`}
+                  reserve=""
                   className="rounded-card border-border bg-surface hover:border-accent flex h-full flex-col gap-2 border p-2 transition-colors"
                 >
                   <PlayThumbnail
@@ -229,24 +232,14 @@ export function PlaybookPage() {
                       {t('playbook.steps', { count: play.steps.length })}
                     </span>
                   </span>
-                </Link>
+                </SelectableItem>
               </li>
             ))}
           </ul>
+          <BulkActions kind="plays" selection={selection} />
         </>
       )}
       {receiving ? <ReceiveDialog onClose={() => setReceiving(false)} /> : null}
-      {sharingAll && plays ? (
-        <ShareDialog
-          title={t('playbook.exportAll')}
-          intro={t('share.playsIntro', { count: plays.length })}
-          onClose={() => setSharingAll(false)}
-          load={async () => ({
-            fileName: shareFileName('playbook', '', new Date().toISOString().slice(0, 10)),
-            json: JSON.stringify(playRepository.toFile(plays)),
-          })}
-        />
-      ) : null}
       {creating ? <NewPlayDialog open onClose={() => setCreating(false)} /> : null}
     </div>
   );

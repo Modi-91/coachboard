@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { generateDemo } from '../demo';
 import {
   crc32,
+  qrFrameCount,
+  QR_MAX_FRAMES,
   encodeQrFrames,
   parseQrFrame,
   parseSharedFile,
@@ -133,12 +136,75 @@ describe('shared files', () => {
     const sub = { remaining: 300, inIds: [playerId], outIds: [deviceId] };
     const v4 = parseSharedFile(file(4, [event(1, 'substitution', sub)]));
     expect(v4.format).toBe('coachboard-match');
-    expect(() => parseSharedFile(file(5, []))).toThrow(ShareParseError);
+    expect(parseSharedFile(file(5, [])).format).toBe('coachboard-match');
+    expect(() => parseSharedFile(file(6, []))).toThrow(ShareParseError);
+  });
+
+  describe('bundle', () => {
+    const demo = generateDemo({
+      today: '2026-12-02',
+      deviceId: '00000000-0000-4000-8000-000000000001',
+      lang: 'en',
+    });
+    const [game1, game2] = demo.games;
+    const bundle = (patch: object = {}) =>
+      JSON.stringify({
+        format: 'coachboard-bundle',
+        schema_version: 5,
+        exported_at: '2026-12-02T10:00:00.000Z',
+        teams: [demo.team],
+        players: demo.players,
+        matches: [game1!.match, game2!.match],
+        events: [...game1!.events, ...game2!.events],
+        ...patch,
+      });
+    const reason = (text: string) => {
+      try {
+        parseSharedFile(text);
+        return 'ok';
+      } catch (error) {
+        return (error as ShareParseError).reason;
+      }
+    };
+
+    it('reads teams, players, games and events', () => {
+      const shared = parseSharedFile(bundle());
+      expect(shared.format).toBe('coachboard-bundle');
+      if (shared.format !== 'coachboard-bundle') return;
+      expect(shared.file.matches).toHaveLength(2);
+      expect(shared.file.players).toHaveLength(10);
+      // Games without their team are fine: the importer recreates it from the game sheet.
+      expect(reason(bundle({ teams: [], players: [] }))).toBe('ok');
+    });
+
+    it('rejects foreign or duplicate records and newer versions', () => {
+      const stray = { ...game1!.events[0]!, matchId: crypto.randomUUID() };
+      expect(reason(bundle({ events: [...game1!.events, stray] }))).toBe('INVALID_FILE');
+      const orphan = { ...demo.players[0]!, id: crypto.randomUUID(), teamId: crypto.randomUUID() };
+      expect(reason(bundle({ players: [...demo.players, orphan] }))).toBe('INVALID_FILE');
+      expect(reason(bundle({ events: [...game1!.events, game1!.events[0]] }))).toBe('INVALID_FILE');
+      expect(reason(bundle({ matches: [game1!.match, game1!.match], events: [] }))).toBe(
+        'INVALID_FILE',
+      );
+      expect(reason(bundle({ teams: [], players: [], matches: [], events: [] }))).toBe(
+        'INVALID_FILE',
+      );
+      expect(reason(bundle({ schema_version: 6 }))).toBe('NEWER_VERSION');
+    });
+
+    it('counts the QR codes before showing them', async () => {
+      const text = bundle();
+      expect(await qrFrameCount(text)).toBe((await encodeQrFrames(text)).length);
+      expect(QR_MAX_FRAMES).toBe(30);
+    });
   });
 
   it('names files readably', () => {
     expect(shareFileName('match', 'Paris Université Club', '2026-12-02')).toBe(
       'coachboard-match-2026-12-02-paris-universite-club.json',
+    );
+    expect(shareFileName('results', '', '2026-12-02', 'csv')).toBe(
+      'coachboard-results-2026-12-02.csv',
     );
   });
 });

@@ -45,7 +45,7 @@
     "emptyBody": "Créez votre équipe et votre effectif pour commencer à suivre vos matchs.",
     "createFirst": "Créer mon équipe",
     "deleteTitle": "Supprimer {{name}} ?",
-    "deleteBody": "L'équipe et son effectif seront supprimés de cet appareil. Cette action est définitive.",
+    "deleteBody": "L'équipe, son effectif, ses matchs et ses plans d'entraînement seront supprimés de cet appareil. Cette action est définitive.",
     "created": "Équipe créée",
     "updated": "Équipe modifiée",
     "deleted": "Équipe supprimée",
@@ -138,7 +138,8 @@
     "NO_TIMEOUTS_LEFT": "Cette équipe n'a plus de temps-mort dans cette mi-temps ou prolongation.",
     "INVALID_LINEUP": "Choisissez exactement cinq joueurs différents de ce match.",
     "INVALID_SUBSTITUTION": "Autant de joueurs doivent entrer que sortir, du banc vers le terrain.",
-    "INVALID_REMAINING_TIME": "Ce temps est après le dernier saisi : le chrono ne fait que descendre."
+    "INVALID_REMAINING_TIME": "Ce temps est après le dernier saisi : le chrono ne fait que descendre.",
+    "MATCH_LIVE": "Un match en cours ne peut pas être supprimé."
   },
   "periods": {
     "Q": "QT{{n}}",
@@ -700,7 +701,6 @@
     "subtitle": "Vos systèmes, dessinés et animés.",
     "new": "Nouveau système",
     "import": "Importer",
-    "exportAll": "Tout exporter",
     "searchLabel": "Rechercher un système",
     "searchPlaceholder": "Nom, tag…",
     "allCategories": "Toutes",
@@ -824,8 +824,6 @@
     "shareTeam": "Partager l'équipe",
     "teamIntro": "Envoie l'équipe et son effectif (noms et numéros) à un autre téléphone.",
     "playIntro": "Envoie « {{name}} » à un autre téléphone (joueur, assistant).",
-    "playsIntro_one": "Envoie {{count}} système à un autre téléphone.",
-    "playsIntro_other": "Envoie les {{count}} systèmes du playbook à un autre téléphone.",
     "errors": {
       "NOT_JSON": "Ce fichier n'est pas un fichier CoachBoard (JSON illisible).",
       "UNKNOWN_FORMAT": "Ce fichier n'a pas été créé par CoachBoard.",
@@ -849,8 +847,10 @@
         "match": "Ouvrir le match",
         "team": "Ouvrir l'équipe",
         "plays": "Ouvrir le playbook",
-        "backup": "Voir mes équipes"
-      }
+        "backup": "Voir mes équipes",
+        "bundle": "Voir les matchs"
+      },
+      "bundle": "{{teams}} équipes et {{matches}} matchs reçus."
     },
     "qr": {
       "codeLabel": "QR code {{n}} sur {{total}}",
@@ -869,7 +869,10 @@
       "corrupt": "Les codes lus ne correspondent pas (vérification échouée). On recommence : scannez à nouveau tous les codes.",
       "denied": "L'accès à la caméra est refusé. Autorisez-le dans les réglages du navigateur, ou utilisez l'envoi par fichier.",
       "unavailable": "Aucune caméra utilisable ici. Utilisez l'envoi par fichier."
-    }
+    },
+    "qrTooBig": "Trop de données pour des QR codes : envoyez le fichier.",
+    "receiveHint": "Sur l'autre téléphone : CoachBoard → Recevoir → Choisir un fichier.",
+    "sendCsvHint": "Tableur de {{size}} Ko à envoyer par e-mail ou à enregistrer dans Fichiers, Drive ou iCloud."
   },
   "handoff": {
     "button": "Passer la saisie",
@@ -914,5 +917,91 @@
     "settingsIntro": "Chargez une équipe fictive de 10 joueurs, 6 matchs et 6 systèmes pour découvrir l'application. La recharger la remet à zéro ; vos propres équipes ne sont pas modifiées.",
     "loaded": "Données de démo chargées",
     "error": "Les données de démo n'ont pas pu être chargées."
+  },
+  "selection": {
+    "select": "Sélectionner",
+    "done": "Terminé",
+    "selectAll": "Tout sélectionner",
+    "deselectAll": "Tout désélectionner",
+    "count_one": "{{count}} sélectionné",
+    "count_other": "{{count}} sélectionnés",
+    "actions": "Actions sur la sélection",
+    "export": "Exporter",
+    "delete": "Supprimer",
+    "liveNotSelectable": "Les matchs en cours ne peuvent pas être sélectionnés",
+    "deleteTeamsTitle_one": "Supprimer {{count}} équipe ?",
+    "deleteTeamsTitle_other": "Supprimer {{count}} équipes ?",
+    "deleteTeamsBody": "{{players}}, {{matches}} et {{plans}} seront aussi supprimés.",
+    "players_one": "{{count}} joueur",
+    "players_other": "{{count}} joueurs",
+    "matches_one": "{{count}} match",
+    "matches_other": "{{count}} matchs",
+    "plans_one": "{{count}} plan d'entraînement",
+    "plans_other": "{{count}} plans d'entraînement",
+    "liveIncluded_one": "Dont {{count}} match en cours.",
+    "liveIncluded_other": "Dont {{count}} matchs en cours.",
+    "deleteMatchesTitle_one": "Supprimer {{count}} match ?",
+    "deleteMatchesTitle_other": "Supprimer {{count}} matchs ?",
+    "deleteMatchesBody": "Leurs statistiques disparaîtront des stats de saison.",
+    "deletePlaysTitle_one": "Supprimer {{count}} système ?",
+    "deletePlaysTitle_other": "Supprimer {{count}} systèmes ?",
+    "deletePlaysBody": "Ils seront supprimés de cet appareil.",
+    "backupWarning": "Votre dernière sauvegarde date de plus d'une semaine.",
+    "backupFirst": "Sauvegarder d'abord",
+    "deletedTeams_one": "{{count}} équipe supprimée",
+    "deletedTeams_other": "{{count}} équipes supprimées",
+    "deletedMatches_one": "{{count}} match supprimé",
+    "deletedMatches_other": "{{count}} matchs supprimés",
+    "deletedPlays_one": "{{count}} système supprimé",
+    "deletedPlays_other": "{{count}} systèmes supprimés",
+    "undo": "Annuler",
+    "restored": "Restauré"
+  },
+  "export": {
+    "title": "Exporter",
+    "formatLabel": "Format du fichier",
+    "json": "Fichier CoachBoard (.json)",
+    "jsonHint": "Pour l'ouvrir dans CoachBoard sur un autre téléphone ou le garder en sauvegarde.",
+    "includeMatches": "Inclure les matchs ({{count}})",
+    "rosterCsv": "Effectif (.csv)",
+    "resultsCsv": "Résultats (.csv)",
+    "playerStatsCsv": "Stats joueurs (.csv)",
+    "csvHint": "S'ouvre dans Excel, Google Sheets ou Numbers.",
+    "columns": {
+      "date": "Date",
+      "team": "Équipe",
+      "season": "Saison",
+      "opponent": "Adversaire",
+      "venue": "Lieu",
+      "competition": "Compétition",
+      "status": "Statut",
+      "scoreFor": "Points pour",
+      "scoreAgainst": "Points contre",
+      "result": "Résultat",
+      "jersey": "Numéro",
+      "firstName": "Prénom",
+      "lastName": "Nom",
+      "usualJersey": "Numéro habituel",
+      "points": "Pts",
+      "twoMade": "2 pts réussis",
+      "twoAttempted": "2 pts tentés",
+      "threeMade": "3 pts réussis",
+      "threeAttempted": "3 pts tentés",
+      "ftMade": "LF réussis",
+      "ftAttempted": "LF tentés",
+      "fouls": "Fautes",
+      "fouledOut": "Exclu",
+      "plusMinus": "+/−",
+      "minutes": "Minutes"
+    },
+    "values": {
+      "home": "Domicile",
+      "away": "Extérieur",
+      "won": "V",
+      "lost": "D",
+      "tied": "N",
+      "yes": "Oui",
+      "no": "Non"
+    }
   }
 }
