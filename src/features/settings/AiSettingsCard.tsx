@@ -8,6 +8,7 @@ import {
   Loader2,
   PlugZap,
   ShieldAlert,
+  Sparkles,
   Trash2,
   TriangleAlert,
 } from 'lucide-react';
@@ -29,6 +30,25 @@ const PROVIDER_LABELS: Record<AiProviderId, string> = {
   compatible: 'Compatible',
   ollama: 'Ollama',
 };
+
+/** On the free local default, recommend the coach's own key, Claude first. */
+function OwnKeyAdvice({ onUseClaude }: { onUseClaude: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <Notice tone="neutral" icon={<Sparkles className="text-accent size-4" aria-hidden />}>
+      <p className="font-medium">{t('ai.ownKey.title')}</p>
+      <p className="text-muted">{t('ai.ownKey.body')}</p>
+      <Button
+        variant="secondary"
+        className="self-start"
+        icon={<KeyRound className="size-4" aria-hidden />}
+        onClick={onUseClaude}
+      >
+        {t('ai.ownKey.button')}
+      </Button>
+    </Notice>
+  );
+}
 
 const ANTHROPIC_MODELS = Object.keys(KNOWN_PRICES);
 
@@ -339,7 +359,13 @@ export function AiSettingsCard() {
       <Segmented<AiProviderId>
         label={t('ai.provider')}
         value={provider}
-        options={AI_PROVIDERS.map((value) => ({ value, label: PROVIDER_LABELS[value] }))}
+        options={AI_PROVIDERS.map((value) => ({
+          value,
+          label:
+            value === 'ollama'
+              ? t('ai.providerDefault', { name: 'Ollama' })
+              : PROVIDER_LABELS[value],
+        }))}
         onChange={(value) => save({ provider: value })}
       />
 
@@ -378,6 +404,10 @@ export function AiSettingsCard() {
       ) : null}
 
       <KeySection provider={provider} keyMask={keyMask} />
+
+      {provider === 'ollama' ? (
+        <OwnKeyAdvice onUseClaude={() => save({ provider: 'anthropic' })} />
+      ) : null}
 
       <Notice tone="warning" icon={<ShieldAlert className="text-warning size-4" aria-hidden />}>
         <p className="font-medium">{t('ai.warning.title')}</p>

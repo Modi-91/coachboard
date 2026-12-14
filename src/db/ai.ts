@@ -1,4 +1,9 @@
-import { aiSettingsSchema, type AiProviderId, type AiSettings } from '@/core/schemas/ai';
+import {
+  aiSettingsSchema,
+  KEY_PROVIDERS,
+  type AiProviderId,
+  type AiSettings,
+} from '@/core/schemas/ai';
 import { db as defaultDb, type CoachBoardDB } from './db';
 
 const SETTINGS_KEY = 'ai';
@@ -8,7 +13,10 @@ export function createAiRepository(db: CoachBoardDB = defaultDb) {
   return {
     async loadSettings(): Promise<AiSettings> {
       const row = await db.settings.get(SETTINGS_KEY);
-      const parsed = aiSettingsSchema.safeParse(row?.value ?? {});
+      // Never saved: Ollama is the default, unless a key was already saved for a cloud
+      // provider (a coach who set up Claude before Ollama became the default keeps Claude).
+      const value = row?.value ?? { provider: await this.providerWithKey() };
+      const parsed = aiSettingsSchema.safeParse(value);
       return parsed.success ? parsed.data : aiSettingsSchema.parse({});
     },
 
@@ -16,6 +24,14 @@ export function createAiRepository(db: CoachBoardDB = defaultDb) {
       const next = aiSettingsSchema.parse({ ...(await this.loadSettings()), ...patch });
       await db.settings.put({ key: SETTINGS_KEY, value: next });
       return next;
+    },
+
+    /** The first cloud provider that has a saved key, or undefined (then the default applies). */
+    async providerWithKey(): Promise<AiProviderId | undefined> {
+      for (const provider of KEY_PROVIDERS) {
+        if (await this.getKey(provider)) return provider;
+      }
+      return undefined;
     },
 
     /** The key of a provider, or null. Only the provider call reads it. */

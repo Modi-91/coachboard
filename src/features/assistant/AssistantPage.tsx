@@ -4,6 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useTranslation } from 'react-i18next';
 import {
   CalendarCheck,
+  KeyRound,
   ClipboardList,
   RotateCcw,
   SendHorizontal,
@@ -20,6 +21,8 @@ import { db } from '@/db/db';
 import { trainingPlanRepository } from '@/db/trainingPlans';
 import { playRepository } from '@/db/plays';
 import { useAi } from '@/ai/useAi';
+import { useOllamaStatus, type OllamaStatus } from '@/ai/useOllamaStatus';
+import { providerErrorText } from './providerErrors';
 import { useTeamGames } from '@/features/stats/useTeamGames';
 import { Button, IconButton } from '@/ui/components/Button';
 import { Card, SectionTitle } from '@/ui/components/Card';
@@ -169,6 +172,40 @@ function SavedPlans({ teamId }: { teamId: string }) {
   );
 }
 
+/** Ollama is the free default: say plainly when it is not ready, and offer the coach's own key. */
+function OllamaBanner({ status }: { status: OllamaStatus }) {
+  const { t } = useTranslation();
+  if (status.status === 'idle' || status.status === 'checking') return null;
+  const problem =
+    status.status === 'error'
+      ? providerErrorText(t, status.error, 'ollama')
+      : status.status === 'model_missing'
+        ? t('assistant.ollama.modelMissing', { model: status.model })
+        : null;
+  return (
+    <Card
+      role={problem ? 'alert' : undefined}
+      className={cn('flex flex-col gap-2 text-sm', problem && 'border-warning/40 bg-warning/10')}
+    >
+      {problem ? (
+        <p className="flex gap-2">
+          <TriangleAlert className="text-warning mt-0.5 size-4 shrink-0" aria-hidden />
+          <span>{problem}</span>
+        </p>
+      ) : null}
+      <p className="text-muted flex gap-2">
+        <KeyRound className="mt-0.5 size-4 shrink-0" aria-hidden />
+        <span>
+          {problem ? t('assistant.ollama.useKey') : t('assistant.ollama.local')}{' '}
+          <Link to="/settings" className="text-accent font-semibold hover:underline">
+            {t('assistant.ollama.addKey')}
+          </Link>
+        </span>
+      </p>
+    </Card>
+  );
+}
+
 /** The coach's assistant: an agent that answers from the device's statistics. */
 export function AssistantPage() {
   const { t } = useTranslation();
@@ -183,6 +220,7 @@ export function AssistantPage() {
   const games = useTeamGames(teamId);
   const plays = useLiveQuery(() => playRepository.list(), []);
   const { state: ai } = useAi();
+  const ollama = useOllamaStatus(ai?.settings, !ai?.missing);
   const [draft, setDraft] = useState('');
   const [playerPicker, setPlayerPicker] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
@@ -302,6 +340,8 @@ export function AssistantPage() {
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-5">
       {header}
+
+      {ollama.status !== 'ok' || count === 0 ? <OllamaBanner status={ollama} /> : null}
 
       {count === 0 ? (
         <Card className="flex flex-col gap-2">

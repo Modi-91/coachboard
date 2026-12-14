@@ -466,20 +466,20 @@
   },
   "ai": {
     "title": "AI assistant",
-    "intro": "The assistant uses your own account with an AI provider (\"bring your own key\"). Calls go straight from this device to the provider, with no server in between. Without a key, everything else in the app works.",
+    "intro": "By default the assistant uses Ollama: a free model that runs on your computer, with no key or account. For more power and reliability, plug in your own API key (Claude recommended). Calls go straight from this device, with no server in between. Without AI, everything else in the app works.",
     "provider": "Provider",
     "model": "Model",
     "modelPlaceholder": {
       "anthropic": "claude-opus-5-5",
       "openai": "e.g. gpt-5",
       "compatible": "e.g. mistral-large-latest",
-      "ollama": "e.g. qwen3"
+      "ollama": "qwen3"
     },
     "modelHint": {
       "anthropic": "Default: claude-opus-5-5. claude-haiku-5-5 costs much less.",
       "openai": "The exact model name, as shown in your OpenAI account.",
       "compatible": "The model name at this provider (Mistral, Groq, OpenRouter, LM Studio...).",
-      "ollama": "A model installed with \"ollama pull\". Pick one that supports tools."
+      "ollama": "Defaults to qwen3, which handles tools well. Install it with “ollama pull qwen3”."
     },
     "baseUrl": "Base URL",
     "baseUrlHint": {
@@ -549,7 +549,8 @@
       "aborted": "Request cancelled.",
       "unknown": "Unexpected error with {{provider}}.",
       "ollamaUnreachable": "Ollama does not answer. Check that it is running on this computer and that you use the app from this computer (not from a phone).",
-      "ollamaCors": "Ollama is running but refuses this site. Set OLLAMA_ORIGINS (command below), then restart Ollama."
+      "ollamaCors": "Ollama is running but refuses this site. Set OLLAMA_ORIGINS (command below), then restart Ollama.",
+      "ollamaModel": "This model is not installed in Ollama. Run “ollama pull” followed by the model name (for example “ollama pull qwen3”), or pick an installed model."
     },
     "keyHelp": {
       "button": "How do I get a key?",
@@ -558,6 +559,12 @@
       "step2": "Open the API keys page, create a key and copy it: it is shown only once.",
       "step3": "Add a little credit and set a monthly spending limit.",
       "step4": "Paste the key here, then \"Save key\" and \"Test connection\"."
+    },
+    "providerDefault": "{{name}} (default)",
+    "ownKey": {
+      "title": "More power and reliability with your own key",
+      "body": "A small local model can pick the wrong tool or lose track of a long analysis. With your Claude key, answers are more dependable and more detailed. You only pay for what you use, and the key stays on this device.",
+      "button": "Use my Claude key"
     }
   },
   "assistant": {
@@ -572,7 +579,7 @@
     "goTeams": "Go to teams",
     "setupTitle": "Turn on the assistant",
     "setupBody": {
-      "key": "Add your API key in the settings to talk with the assistant. The rest of the app works without it.",
+      "key": "Add your API key in settings, or switch back to Ollama (free, local). The rest of the app works without it.",
       "model": "Choose a model in the assistant settings.",
       "baseUrl": "Enter the URL of your OpenAI-compatible provider in the settings."
     },
@@ -680,6 +687,12 @@
       "saved": "Added to playbook",
       "open": "View in playbook",
       "saveError": "Could not add this play (invalid data)."
+    },
+    "ollama": {
+      "local": "Free local mode with Ollama. For more powerful and more reliable answers, use your own key.",
+      "useKey": "On a phone, or without Ollama, use your own API key.",
+      "addKey": "Add my key",
+      "modelMissing": "Ollama answers, but the model “{{model}}” is not installed. Run “ollama pull {{model}}” on this computer."
     }
   },
   "playbook": {

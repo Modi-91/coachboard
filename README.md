@@ -54,14 +54,14 @@ Everything lives on your device (IndexedDB), so the device is the only copy.
 
 ## Bring your own AI provider
 
-The assistant is optional: without a key, everything else works. In _Settings → AI assistant_, pick a provider, paste your key and press _Test connection_. Calls go **straight from your browser to your provider**; there is no CoachBoard server in between, and nobody else's credits are used.
+The assistant is optional: without AI, everything else works. **Out of the box it uses Ollama**, a free model running on your own computer (default model `qwen3`, no key, no account). For more power and reliability, the settings recommend plugging in your own API key (Claude first): in _Settings → AI assistant_, pick a provider, paste your key and press _Test connection_. If Ollama is not running or the model is not pulled, the assistant says so and points to the key option. Calls go **straight from your browser to your provider**; there is no CoachBoard server in between, and nobody else's credits are used.
 
-| Provider               | Notes                                                                                                                                                                                                      |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Anthropic (Claude)** | Works from the browser. Default model: `claude-opus-5-5`.                                                                                                                                                  |
-| **OpenAI**             | Works from the browser.                                                                                                                                                                                    |
-| **OpenAI-compatible**  | Any API with an OpenAI-style endpoint and a configurable base URL (Mistral, Groq, OpenRouter, LM Studio…). Some providers block calls from a browser (CORS): the app detects it and says so.               |
-| **Ollama (free)**      | Runs a model on your own computer. **Only works from the computer where Ollama runs**: the app is served over HTTPS and Ollama over HTTP, so a phone cannot reach it. Ollama must allow the site's origin. |
+| Provider                   | Notes                                                                                                                                                                                                      |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Anthropic (Claude)**     | Works from the browser. Default model: `claude-opus-5-5`.                                                                                                                                                  |
+| **OpenAI**                 | Works from the browser.                                                                                                                                                                                    |
+| **OpenAI-compatible**      | Any API with an OpenAI-style endpoint and a configurable base URL (Mistral, Groq, OpenRouter, LM Studio…). Some providers block calls from a browser (CORS): the app detects it and says so.               |
+| **Ollama (free, default)** | Runs a model on your own computer. **Only works from the computer where Ollama runs**: the app is served over HTTPS and Ollama over HTTP, so a phone cannot reach it. Ollama must allow the site's origin. |
 
 To let the app talk to Ollama, set `OLLAMA_ORIGINS` and restart Ollama (the settings screen shows the same commands with your exact origin):
 
@@ -74,7 +74,7 @@ setx OLLAMA_ORIGINS "https://modi-91.github.io"
 OLLAMA_ORIGINS="https://modi-91.github.io" ollama serve
 ```
 
-Pick a model that supports tool calling (for example `qwen3`). Models without native tool calling fall back to a text-based tool format.
+Then run `ollama pull qwen3` (the default model), or pick another model that supports tool calling. Models without native tool calling fall back to a text-based tool format.
 
 **About your key**: it is stored only on this device, never shown again after you type it, never exported, and can be deleted in one click. Use a key with a spending limit. Each conversation shows its token count and estimated cost. An option replaces player names with jersey numbers in everything sent to the provider.
 

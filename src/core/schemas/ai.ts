@@ -1,7 +1,14 @@
 import { z } from 'zod';
 
-export const AI_PROVIDERS = ['anthropic', 'openai', 'compatible', 'ollama'] as const;
+/** Ollama first: it is the free, local default. The others need the coach's own key. */
+export const AI_PROVIDERS = ['ollama', 'anthropic', 'openai', 'compatible'] as const;
 export type AiProviderId = (typeof AI_PROVIDERS)[number];
+
+/** Used when the coach has not chosen a provider yet and has no key saved. */
+export const DEFAULT_PROVIDER: AiProviderId = 'ollama';
+
+/** Providers that run on the coach's own paid key, most recommended first. */
+export const KEY_PROVIDERS = ['anthropic', 'openai'] as const satisfies readonly AiProviderId[];
 
 export const EFFORTS = ['low', 'medium', 'high'] as const;
 
@@ -9,7 +16,8 @@ export const DEFAULT_MODELS: Record<AiProviderId, string> = {
   anthropic: 'claude-opus-5-5',
   openai: '',
   compatible: '',
-  ollama: '',
+  /** Handles tool calling well and runs on an ordinary laptop (`ollama pull qwen3`). */
+  ollama: 'qwen3',
 };
 
 export const DEFAULT_BASE_URLS = {
@@ -27,7 +35,7 @@ const priceSchema = z.object({
  * (see db/ai.ts) so that no export, backup or log can ever contain them.
  */
 export const aiSettingsSchema = z.object({
-  provider: z.enum(AI_PROVIDERS).default('anthropic'),
+  provider: z.enum(AI_PROVIDERS).default(DEFAULT_PROVIDER),
   models: z
     .object({
       anthropic: z.string().max(100).default(DEFAULT_MODELS.anthropic),

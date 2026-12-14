@@ -16,6 +16,7 @@ export function providerErrorText(t: TFunction, error: unknown, provider: AiProv
   if (error.kind === 'unreachable' && provider === 'ollama')
     return t('ai.errors.ollamaUnreachable');
   if (error.kind === 'cors' && provider === 'ollama') return t('ai.errors.ollamaCors');
+  if (error.kind === 'model_not_found' && provider === 'ollama') return t('ai.errors.ollamaModel');
   const detail = ['bad_request', 'server', 'unknown'].includes(error.kind) ? error.message : '';
   return t(`ai.errors.${error.kind}`, { provider: name, detail });
 }

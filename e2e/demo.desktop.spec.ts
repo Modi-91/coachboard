@@ -25,9 +25,12 @@ test('the demo data fills every screen', async ({ page }) => {
     await expect(page.getByRole('link', { name: new RegExp(name) })).toBeVisible();
   }
 
-  // Without an API key the assistant explains how to turn it on; the rest works.
+  // Ollama is the default: when it is not running, the assistant says so and offers a key.
   await page.getByRole('link', { name: 'Assistant' }).click();
-  await expect(page.getByText('Turn on the assistant')).toBeVisible();
+  await expect(page.getByRole('alert').getByText(/Ollama does not answer/)).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(page.getByRole('link', { name: 'Add my key' })).toBeVisible();
 });
 
 test('switches the whole interface to French', async ({ page }) => {
