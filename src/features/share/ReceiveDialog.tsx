@@ -26,6 +26,8 @@ function resultLink(result: ImportResult): string {
       return result.count === 1 && result.firstId ? `/playbook/${result.firstId}` : '/playbook';
     case 'backup':
       return '/';
+    case 'bundle':
+      return '/matches';
   }
 }
 
@@ -44,11 +46,13 @@ export function ImportSummary({ result }: { result: ImportResult }) {
         ? t('share.result.team', { name: result.name, count: result.players })
         : result.kind === 'plays'
           ? t('share.result.plays', { count: result.count })
-          : t('share.result.backup', {
-              teams: result.teams,
-              matches: result.matches,
-              plays: result.plays,
-            });
+          : result.kind === 'bundle'
+            ? t('share.result.bundle', { teams: result.teams, matches: result.matches })
+            : t('share.result.backup', {
+                teams: result.teams,
+                matches: result.matches,
+                plays: result.plays,
+              });
   return (
     <div
       className="border-made/40 bg-made/10 flex flex-col gap-3 rounded-xl border p-3"

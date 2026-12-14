@@ -11,15 +11,25 @@ import { trainingPlanSchema } from '../schemas/training';
  */
 /**
  * Version 2 adds timeout events to games, version 3 lineup events, version 4 substitution
- * events. Older versions are
- * still read: every change is additive, and a device running an older app answers "newer
- * version" to a newer file instead of failing on an unknown event.
+ * events, version 5 the `coachboard-bundle` format. Older versions are still read: every
+ * change is additive, and a device running an older app answers "newer version" to a newer
+ * file instead of failing on an unknown event.
  */
-export const SHARE_SCHEMA_VERSION = 4;
+export const SHARE_SCHEMA_VERSION = 5;
 
 export const MATCH_FILE_FORMAT = 'coachboard-match';
 export const TEAM_FILE_FORMAT = 'coachboard-team';
 export const BACKUP_FORMAT = 'coachboard-backup';
+export const BUNDLE_FILE_FORMAT = 'coachboard-bundle';
+
+/** Limits of a bundle: a club's season at most, far above one coach's real use. */
+export const BUNDLE_LIMITS = {
+  teams: 50,
+  players: 3000,
+  matches: 500,
+  events: 250_000,
+  eventsPerMatch: 5000,
+} as const;
 
 const header = {
   schema_version: z.number().int().min(1).max(SHARE_SCHEMA_VERSION),
@@ -68,6 +78,65 @@ export const teamFileSchema = z
   });
 export type TeamFile = z.infer<typeof teamFileSchema>;
 
+/**
+ * Several teams and/or games picked by the coach (bulk export). Unlike a backup, a bundle
+ * never makes a game editable where it is received: each game keeps its recording device,
+ * as a game shared without hand-off. Games may come without their team: the importer then
+ * recreates the team and roster from the game sheet.
+ *
+ * Known limit: an app older than schema version 5 does not know this format and answers
+ * "not a CoachBoard file" instead of "newer version".
+ */
+export const bundleFileSchema = z
+  .object({
+    format: z.literal(BUNDLE_FILE_FORMAT),
+    ...header,
+    teams: z.array(teamSchema).max(BUNDLE_LIMITS.teams),
+    players: z.array(playerSchema).max(BUNDLE_LIMITS.players),
+    matches: z.array(matchSchema).max(BUNDLE_LIMITS.matches),
+    events: z.array(matchEventSchema).max(BUNDLE_LIMITS.events),
+  })
+  .superRefine((file, ctx) => {
+    if (file.teams.length === 0 && file.matches.length === 0) {
+      ctx.addIssue({ code: 'custom', message: 'EMPTY_BUNDLE', path: [] });
+    }
+    const teamIds = new Set<string>();
+    file.teams.forEach((team, i) => {
+      if (teamIds.has(team.id)) {
+        ctx.addIssue({ code: 'custom', message: 'DUPLICATE_TEAM', path: ['teams', i] });
+      }
+      teamIds.add(team.id);
+    });
+    file.players.forEach((player, i) => {
+      if (!teamIds.has(player.teamId)) {
+        ctx.addIssue({ code: 'custom', message: 'PLAYER_OF_ANOTHER_TEAM', path: ['players', i] });
+      }
+    });
+    const perMatch = new Map<string, number>();
+    file.matches.forEach((match, i) => {
+      if (perMatch.has(match.id)) {
+        ctx.addIssue({ code: 'custom', message: 'DUPLICATE_MATCH', path: ['matches', i] });
+      }
+      perMatch.set(match.id, 0);
+    });
+    const eventIds = new Set<string>();
+    file.events.forEach((event, i) => {
+      const count = perMatch.get(event.matchId);
+      if (count === undefined) {
+        ctx.addIssue({ code: 'custom', message: 'EVENT_OF_ANOTHER_MATCH', path: ['events', i] });
+      } else if (count + 1 > BUNDLE_LIMITS.eventsPerMatch) {
+        ctx.addIssue({ code: 'custom', message: 'TOO_MANY_EVENTS', path: ['events', i] });
+      } else {
+        perMatch.set(event.matchId, count + 1);
+      }
+      if (eventIds.has(event.id)) {
+        ctx.addIssue({ code: 'custom', message: 'DUPLICATE_EVENT', path: ['events', i] });
+      }
+      eventIds.add(event.id);
+    });
+  });
+export type BundleFile = z.infer<typeof bundleFileSchema>;
+
 /** Everything on the device except secrets and device settings. */
 export const backupSchema = z.object({
   format: z.literal(BACKUP_FORMAT),
@@ -88,6 +157,7 @@ export const SHARE_FORMATS = [
   TEAM_FILE_FORMAT,
   PLAY_FILE_FORMAT,
   BACKUP_FORMAT,
+  BUNDLE_FILE_FORMAT,
 ] as const;
 export type ShareFormat = (typeof SHARE_FORMATS)[number];
 
@@ -95,7 +165,8 @@ export type SharedFile =
   | { format: typeof MATCH_FILE_FORMAT; file: MatchFile }
   | { format: typeof TEAM_FILE_FORMAT; file: TeamFile }
   | { format: typeof PLAY_FILE_FORMAT; file: z.infer<typeof playFileSchema> }
-  | { format: typeof BACKUP_FORMAT; file: Backup };
+  | { format: typeof BACKUP_FORMAT; file: Backup }
+  | { format: typeof BUNDLE_FILE_FORMAT; file: BundleFile };
 
 export type ParseFailure = 'NOT_JSON' | 'UNKNOWN_FORMAT' | 'NEWER_VERSION' | 'INVALID_FILE';
 
@@ -124,14 +195,23 @@ export function parseSharedFile(text: string): SharedFile {
     [TEAM_FILE_FORMAT]: teamFileSchema,
     [PLAY_FILE_FORMAT]: playFileSchema,
     [BACKUP_FORMAT]: backupSchema,
+    [BUNDLE_FILE_FORMAT]: bundleFileSchema,
   }[head.data.format];
   const parsed = schema.safeParse(json);
   if (!parsed.success) throw new ShareParseError('INVALID_FILE');
   return { format: head.data.format, file: parsed.data } as SharedFile;
 }
 
-/** File names that sort well and say what they hold: "coachboard-match-2026-12-02-paris.json". */
-export function shareFileName(kind: string, label: string, date?: string): string {
+/**
+ * File names that sort well and say what they hold: "coachboard-match-2026-12-02-paris.json".
+ * `extension` is "json" unless given ("csv" for spreadsheets).
+ */
+export function shareFileName(
+  kind: string,
+  label: string,
+  date?: string,
+  extension = 'json',
+): string {
   const slug = label
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
@@ -139,5 +219,5 @@ export function shareFileName(kind: string, label: string, date?: string): strin
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
     .slice(0, 40);
-  return ['coachboard', kind, date, slug].filter(Boolean).join('-') + '.json';
+  return `${['coachboard', kind, date, slug].filter(Boolean).join('-')}.${extension}`;
 }

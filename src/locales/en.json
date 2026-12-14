@@ -45,7 +45,7 @@
     "emptyBody": "Create your team and roster to start tracking games.",
     "createFirst": "Create my team",
     "deleteTitle": "Delete {{name}}?",
-    "deleteBody": "The team and its roster will be removed from this device. This cannot be undone.",
+    "deleteBody": "The team, its roster, its games and its practice plans will be removed from this device. This cannot be undone.",
     "created": "Team created",
     "updated": "Team updated",
     "deleted": "Team deleted",
@@ -138,7 +138,8 @@
     "NO_TIMEOUTS_LEFT": "This team has no timeout left in this half or overtime.",
     "INVALID_LINEUP": "Pick exactly five different players of this game.",
     "INVALID_SUBSTITUTION": "As many players must come in as go out, from the bench to the court.",
-    "INVALID_REMAINING_TIME": "That time is later than the last one entered: the clock only runs down."
+    "INVALID_REMAINING_TIME": "That time is later than the last one entered: the clock only runs down.",
+    "MATCH_LIVE": "A game in progress can't be deleted."
   },
   "periods": {
     "Q": "Q{{n}}",
@@ -700,7 +701,6 @@
     "subtitle": "Your plays, drawn and animated.",
     "new": "New play",
     "import": "Import",
-    "exportAll": "Export all",
     "searchLabel": "Search plays",
     "searchPlaceholder": "Name, tag…",
     "allCategories": "All",
@@ -824,8 +824,6 @@
     "shareTeam": "Share the team",
     "teamIntro": "Sends the team and its roster (names and numbers) to another phone.",
     "playIntro": "Sends \"{{name}}\" to another phone (player, assistant).",
-    "playsIntro_one": "Sends {{count}} play to another phone.",
-    "playsIntro_other": "Sends the {{count}} plays of the playbook to another phone.",
     "errors": {
       "NOT_JSON": "This is not a CoachBoard file (unreadable JSON).",
       "UNKNOWN_FORMAT": "This file was not created by CoachBoard.",
@@ -849,8 +847,10 @@
         "match": "Open the game",
         "team": "Open the team",
         "plays": "Open the playbook",
-        "backup": "See my teams"
-      }
+        "backup": "See my teams",
+        "bundle": "Open the games"
+      },
+      "bundle": "{{teams}} teams and {{matches}} games received."
     },
     "qr": {
       "codeLabel": "QR code {{n}} of {{total}}",
@@ -869,7 +869,10 @@
       "corrupt": "The codes read do not match (check failed). Starting over: scan all the codes again.",
       "denied": "Camera access is denied. Allow it in the browser settings, or send a file instead.",
       "unavailable": "No usable camera here. Send a file instead."
-    }
+    },
+    "qrTooBig": "Too much data for QR codes: send the file.",
+    "receiveHint": "On the other phone: CoachBoard → Receive → Choose a file.",
+    "sendCsvHint": "A {{size}} KB spreadsheet to send by email or save in Files, Drive or iCloud."
   },
   "handoff": {
     "button": "Hand over",
@@ -914,5 +917,91 @@
     "settingsIntro": "Load a fictional team with 10 players, 6 games and 6 plays to explore the app. Loading it again resets it; your own teams are not touched.",
     "loaded": "Demo data loaded",
     "error": "The demo data could not be loaded."
+  },
+  "selection": {
+    "select": "Select",
+    "done": "Done",
+    "selectAll": "Select all",
+    "deselectAll": "Deselect all",
+    "count_one": "{{count}} selected",
+    "count_other": "{{count}} selected",
+    "actions": "Actions on the selection",
+    "export": "Export",
+    "delete": "Delete",
+    "liveNotSelectable": "Games in progress can't be selected",
+    "deleteTeamsTitle_one": "Delete {{count}} team?",
+    "deleteTeamsTitle_other": "Delete {{count}} teams?",
+    "deleteTeamsBody": "{{players}}, {{matches}} and {{plans}} will also be deleted.",
+    "players_one": "{{count}} player",
+    "players_other": "{{count}} players",
+    "matches_one": "{{count}} game",
+    "matches_other": "{{count}} games",
+    "plans_one": "{{count}} practice plan",
+    "plans_other": "{{count}} practice plans",
+    "liveIncluded_one": "This includes {{count}} game in progress.",
+    "liveIncluded_other": "This includes {{count}} games in progress.",
+    "deleteMatchesTitle_one": "Delete {{count}} game?",
+    "deleteMatchesTitle_other": "Delete {{count}} games?",
+    "deleteMatchesBody": "Their statistics will be removed from the season stats.",
+    "deletePlaysTitle_one": "Delete {{count}} play?",
+    "deletePlaysTitle_other": "Delete {{count}} plays?",
+    "deletePlaysBody": "They will be removed from this device.",
+    "backupWarning": "Your last backup is more than a week old.",
+    "backupFirst": "Back up first",
+    "deletedTeams_one": "{{count}} team deleted",
+    "deletedTeams_other": "{{count}} teams deleted",
+    "deletedMatches_one": "{{count}} game deleted",
+    "deletedMatches_other": "{{count}} games deleted",
+    "deletedPlays_one": "{{count}} play deleted",
+    "deletedPlays_other": "{{count}} plays deleted",
+    "undo": "Undo",
+    "restored": "Restored"
+  },
+  "export": {
+    "title": "Export",
+    "formatLabel": "File format",
+    "json": "CoachBoard file (.json)",
+    "jsonHint": "To open in CoachBoard on another phone, or to keep as a backup.",
+    "includeMatches": "Include games ({{count}})",
+    "rosterCsv": "Roster (.csv)",
+    "resultsCsv": "Results (.csv)",
+    "playerStatsCsv": "Player stats (.csv)",
+    "csvHint": "Opens in Excel, Google Sheets or Numbers.",
+    "columns": {
+      "date": "Date",
+      "team": "Team",
+      "season": "Season",
+      "opponent": "Opponent",
+      "venue": "Venue",
+      "competition": "Competition",
+      "status": "Status",
+      "scoreFor": "Points for",
+      "scoreAgainst": "Points against",
+      "result": "Result",
+      "jersey": "Number",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "usualJersey": "Usual number",
+      "points": "Points",
+      "twoMade": "2 pt made",
+      "twoAttempted": "2 pt attempted",
+      "threeMade": "3 pt made",
+      "threeAttempted": "3 pt attempted",
+      "ftMade": "FT made",
+      "ftAttempted": "FT attempted",
+      "fouls": "Fouls",
+      "fouledOut": "Fouled out",
+      "plusMinus": "Plus-minus",
+      "minutes": "Minutes"
+    },
+    "values": {
+      "home": "Home",
+      "away": "Away",
+      "won": "W",
+      "lost": "L",
+      "tied": "T",
+      "yes": "Yes",
+      "no": "No"
+    }
   }
 }

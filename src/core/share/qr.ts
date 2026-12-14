@@ -14,6 +14,19 @@ export const QR_PREFIX = 'CB1';
 /** Characters of payload per QR code: small enough to scan reliably from a phone screen. */
 export const QR_CHUNK = 400;
 
+/**
+ * Above this many codes, QR transfer is not offered (a full loop takes over half a minute
+ * and one missed code means waiting for the next loop). Measured on the demo data: 1 game
+ * is 25 codes, about 20 plays 26, a team without games 3, 5 games 113.
+ */
+export const QR_MAX_FRAMES = 30;
+
+/** Number of QR codes a content needs, without building them. */
+export async function qrFrameCount(json: string, chunk = QR_CHUNK): Promise<number> {
+  const packed = await deflate(new TextEncoder().encode(json));
+  return Math.max(1, Math.ceil(toBase64Url(packed).length / chunk));
+}
+
 export async function encodeQrFrames(json: string, chunk = QR_CHUNK): Promise<string[]> {
   const packed = await deflate(new TextEncoder().encode(json));
   const data = toBase64Url(packed);

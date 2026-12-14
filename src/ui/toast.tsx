@@ -16,6 +16,8 @@ interface ToastApi {
     message: string,
     options?: { tone?: ToastTone; action?: Toast['action']; durationMs?: number },
   ) => void;
+  /** Raises toasts above a bar fixed at the bottom (the selection bar) while it is shown. */
+  setLifted: (lifted: boolean) => void;
 }
 
 const ToastContext = createContext<ToastApi | null>(null);
@@ -29,6 +31,7 @@ const icons = {
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const [lifted, setLifted] = useState(false);
 
   const dismiss = useCallback((id: number) => {
     setToasts((list) => list.filter((toast) => toast.id !== id));
@@ -47,14 +50,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     [dismiss],
   );
 
-  const api = useMemo(() => ({ show }), [show]);
+  const api = useMemo(() => ({ show, setLifted }), [show]);
 
   return (
     <ToastContext.Provider value={api}>
       {children}
       <div
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-0 bottom-20 z-50 flex flex-col items-center gap-2 px-4 lg:bottom-6"
+        className={cn(
+          'pointer-events-none fixed inset-x-0 z-50 flex flex-col items-center gap-2 px-4',
+          lifted ? 'bottom-40 lg:bottom-28' : 'bottom-20 lg:bottom-6',
+        )}
       >
         {toasts.map((toast) => (
           <div
