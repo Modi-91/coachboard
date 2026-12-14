@@ -156,7 +156,9 @@ export function createOpenAiCompatibleProvider(options: OpenAiCompatibleOptions)
       });
       const list = (await response.json().catch(() => ({}))) as { data?: { id?: string }[] };
       const models = (list.data ?? []).map((m) => m.id ?? '').filter(Boolean);
-      return { models, modelFound: models.length ? models.includes(options.model) : null };
+      // Ollama lists "qwen3:latest" for a model pulled as "qwen3".
+      const found = models.includes(options.model) || models.includes(`${options.model}:latest`);
+      return { models, modelFound: models.length ? found : null };
     },
   };
 }

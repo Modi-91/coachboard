@@ -466,20 +466,20 @@
   },
   "ai": {
     "title": "Assistant IA",
-    "intro": "L'assistant utilise votre propre compte chez un fournisseur d'IA (« apportez votre clé »). Les appels partent directement de cet appareil vers le fournisseur, sans serveur intermédiaire. Sans clé, tout le reste de l'application fonctionne.",
+    "intro": "Par défaut, l'assistant utilise Ollama : un modèle gratuit qui tourne sur votre ordinateur, sans clé ni compte. Pour plus de puissance et de fiabilité, branchez votre propre clé d'API (Claude recommandé). Les appels partent directement de cet appareil, sans serveur intermédiaire. Sans IA, tout le reste de l'application fonctionne.",
     "provider": "Fournisseur",
     "model": "Modèle",
     "modelPlaceholder": {
       "anthropic": "claude-opus-5-5",
       "openai": "ex. gpt-5",
       "compatible": "ex. mistral-large-latest",
-      "ollama": "ex. qwen3"
+      "ollama": "qwen3"
     },
     "modelHint": {
       "anthropic": "Par défaut claude-opus-5-5. claude-haiku-5-5 coûte beaucoup moins cher.",
       "openai": "Le nom exact du modèle, tel qu'il apparaît dans votre compte OpenAI.",
       "compatible": "Le nom du modèle chez ce fournisseur (Mistral, Groq, OpenRouter, LM Studio…).",
-      "ollama": "Un modèle installé avec « ollama pull ». Choisissez-en un qui gère les outils."
+      "ollama": "Par défaut qwen3, qui gère bien les outils. Installez-le avec « ollama pull qwen3 »."
     },
     "baseUrl": "URL de base",
     "baseUrlHint": {
@@ -549,7 +549,8 @@
       "aborted": "Requête annulée.",
       "unknown": "Erreur inattendue avec {{provider}}.",
       "ollamaUnreachable": "Ollama ne répond pas. Vérifiez qu'il est lancé sur cet ordinateur et que vous utilisez l'application depuis cet ordinateur (pas depuis un téléphone).",
-      "ollamaCors": "Ollama tourne mais refuse ce site. Réglez OLLAMA_ORIGINS (commande ci-dessous), puis relancez Ollama."
+      "ollamaCors": "Ollama tourne mais refuse ce site. Réglez OLLAMA_ORIGINS (commande ci-dessous), puis relancez Ollama.",
+      "ollamaModel": "Ce modèle n'est pas installé dans Ollama. Lancez « ollama pull » suivi du nom du modèle (par exemple « ollama pull qwen3 »), ou choisissez un modèle installé."
     },
     "keyHelp": {
       "button": "Comment obtenir une clé ?",
@@ -558,6 +559,12 @@
       "step2": "Ouvrez la page des clés d'API, créez une clé et copiez-la : elle ne s'affiche qu'une fois.",
       "step3": "Ajoutez un peu de crédit et réglez une limite de dépenses mensuelle.",
       "step4": "Collez la clé ici, puis « Enregistrer la clé » et « Tester la connexion »."
+    },
+    "providerDefault": "{{name}} (par défaut)",
+    "ownKey": {
+      "title": "Plus de puissance et de fiabilité avec votre propre clé",
+      "body": "Un petit modèle local peut se tromper d'outil ou mal suivre une longue analyse. Avec votre clé Claude, les réponses sont plus sûres et plus riches. Vous payez uniquement ce que vous utilisez, et la clé reste sur cet appareil.",
+      "button": "Utiliser ma clé Claude"
     }
   },
   "assistant": {
@@ -572,7 +579,7 @@
     "goTeams": "Aller aux équipes",
     "setupTitle": "Activez l'assistant",
     "setupBody": {
-      "key": "Ajoutez votre clé d'API dans les paramètres pour discuter avec l'assistant. Le reste de l'application fonctionne sans.",
+      "key": "Ajoutez votre clé d'API dans les paramètres, ou revenez à Ollama (gratuit, en local). Le reste de l'application fonctionne sans.",
       "model": "Choisissez un modèle dans les paramètres de l'assistant.",
       "baseUrl": "Indiquez l'URL de votre fournisseur compatible OpenAI dans les paramètres."
     },
@@ -680,6 +687,12 @@
       "saved": "Ajouté au playbook",
       "open": "Voir dans le playbook",
       "saveError": "Impossible d'ajouter ce système (données invalides)."
+    },
+    "ollama": {
+      "local": "Mode gratuit en local avec Ollama. Pour des réponses plus puissantes et plus fiables, utilisez votre propre clé.",
+      "useKey": "Sur un téléphone, ou sans Ollama, utilisez votre propre clé d'API.",
+      "addKey": "Ajouter ma clé",
+      "modelMissing": "Ollama répond, mais le modèle « {{model}} » n'est pas installé. Lancez « ollama pull {{model}} » sur cet ordinateur."
     }
   },
   "playbook": {

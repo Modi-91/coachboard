@@ -17,13 +17,22 @@ describe('AI settings and keys', () => {
   it('starts with safe defaults', async () => {
     const settings = await createAiRepository(db).loadSettings();
     expect(settings).toMatchObject({
-      provider: 'anthropic',
-      models: { anthropic: 'claude-opus-5-5' },
+      provider: 'ollama',
+      models: { ollama: 'qwen3', anthropic: 'claude-opus-5-5' },
       baseUrls: { ollama: 'http://localhost:11434/v1' },
       effort: 'medium',
       anonymize: false,
       maxSteps: 8,
     });
+  });
+
+  it('keeps a cloud provider whose key was saved before Ollama became the default', async () => {
+    const repo = createAiRepository(db);
+    await repo.setKey('anthropic', 'sk-ant-api03-abcdefghijklmnop');
+    expect((await repo.loadSettings()).provider).toBe('anthropic');
+    // An explicit choice always wins over the saved key.
+    await repo.updateSettings({ provider: 'ollama' });
+    expect((await repo.loadSettings()).provider).toBe('ollama');
   });
 
   it('validates updates', async () => {

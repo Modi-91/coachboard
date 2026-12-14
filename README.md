@@ -1,6 +1,6 @@
 # CoachBoard
 
-**A local-first app for basketball coaches**: track a game live from your phone, read shot charts and season stats, draw plays, and ask an AI assistant that reasons over your own data with your own API key.
+**A local-first app for basketball coaches**: track a game live from your phone, read shot charts and season stats, draw plays, and ask an AI assistant that reasons over your own data: free and local with Ollama by default, or with your own API key (Claude, OpenAI…) for more power and reliability.
 
 **[Open the live app](https://modi-91.github.io/coachboard/)**: no account, no server, works offline once installed. Tap _Try with demo data_ to see every screen filled in.
 
@@ -15,7 +15,7 @@
 - **Live game entry** designed for the bench: tap the court where the shot was taken, pick the player, made or missed. Free throws, personal, technical and unsportsmanlike fouls, coach and bench technicals, opponent points, the starting five and substitutions (the coach types the time left, which gives minutes played and plus-minus), timeouts with the FIBA quotas, a one-tap "−1" correction, undo, overtime, team-foul and 4-foul alerts.
 - **Stats and shot charts**: box scores with minutes and plus-minus, the best fives, score by period, shooting by zone, player trends and a season dashboard.
 - **Playbook editor**: FIBA court, drag-and-drop players and ball, move / pass / dribble / screen arrows, several steps per play with an animated playback, PNG export.
-- **AI assistant** that calls typed tools over your data, cites every figure it uses, and runs with the provider and key you choose (Claude, OpenAI, any OpenAI-compatible API, or a free local model with Ollama).
+- **AI assistant** that calls typed tools over your data, cites every figure it uses, and runs **by default on a free local model with Ollama** (no key, no account). Plug in your own API key (Claude recommended, OpenAI or any OpenAI-compatible API) for more power and reliability.
 - **Sharing without a server**: export a game, the playbook or the team as a file, or as a sequence of QR codes, and hand the live game over to another phone.
 - **Bilingual**: English and French, chosen at first launch.
 
@@ -52,31 +52,53 @@ Everything lives on your device (IndexedDB), so the device is the only copy.
 - **Back up regularly**: _Settings → Back up now_ saves one file with all teams, games and plays. The app reminds you after each validated game and when the last backup is more than 7 days old. _Restore a backup_ validates the file before merging it.
 - Your AI key is never included in backups or exports.
 
-## Bring your own AI provider
+## AI assistant: Ollama by default, your own key for more power
 
-The assistant is optional: without a key, everything else works. In _Settings → AI assistant_, pick a provider, paste your key and press _Test connection_. Calls go **straight from your browser to your provider**; there is no CoachBoard server in between, and nobody else's credits are used.
+The assistant is optional: without AI, everything else works. It needs no CoachBoard server: calls go **straight from your browser to the model**, and nobody else's credits are used.
 
-| Provider               | Notes                                                                                                                                                                                                      |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Anthropic (Claude)** | Works from the browser. Default model: `claude-opus-5-5`.                                                                                                                                                  |
-| **OpenAI**             | Works from the browser.                                                                                                                                                                                    |
-| **OpenAI-compatible**  | Any API with an OpenAI-style endpoint and a configurable base URL (Mistral, Groq, OpenRouter, LM Studio…). Some providers block calls from a browser (CORS): the app detects it and says so.               |
-| **Ollama (free)**      | Runs a model on your own computer. **Only works from the computer where Ollama runs**: the app is served over HTTPS and Ollama over HTTP, so a phone cannot reach it. Ollama must allow the site's origin. |
+| Mode                                      | Cost                         | Where it works                      | Best for                                   |
+| ----------------------------------------- | ---------------------------- | ----------------------------------- | ------------------------------------------ |
+| **Ollama (default)**                      | Free, runs on your computer  | Only on the computer running Ollama | Trying the assistant, privacy, offline use |
+| **Your own API key** (Claude recommended) | Pay per use, on your account | Everywhere, phone included          | More powerful, more reliable analyses      |
 
-To let the app talk to Ollama, set `OLLAMA_ORIGINS` and restart Ollama (the settings screen shows the same commands with your exact origin):
+### Default: free local AI with Ollama
 
-```bash
-# macOS
-launchctl setenv OLLAMA_ORIGINS "https://modi-91.github.io"
-# Windows (PowerShell)
-setx OLLAMA_ORIGINS "https://modi-91.github.io"
-# Linux
-OLLAMA_ORIGINS="https://modi-91.github.io" ollama serve
-```
+Out of the box the assistant uses [Ollama](https://ollama.com) with the model `qwen3`: no key, no account, nothing leaves your computer.
 
-Pick a model that supports tool calling (for example `qwen3`). Models without native tool calling fall back to a text-based tool format.
+1. Install Ollama, then pull the default model:
 
-**About your key**: it is stored only on this device, never shown again after you type it, never exported, and can be deleted in one click. Use a key with a spending limit. Each conversation shows its token count and estimated cost. An option replaces player names with jersey numbers in everything sent to the provider.
+   ```bash
+   ollama pull qwen3
+   ```
+
+2. Let the app talk to Ollama: set `OLLAMA_ORIGINS` and restart Ollama (the settings screen shows the same commands with your exact origin):
+
+   ```bash
+   # macOS
+   launchctl setenv OLLAMA_ORIGINS "https://modi-91.github.io"
+   # Windows (PowerShell)
+   setx OLLAMA_ORIGINS "https://modi-91.github.io"
+   # Linux
+   OLLAMA_ORIGINS="https://modi-91.github.io" ollama serve
+   ```
+
+3. Open the assistant. If Ollama is not running, blocks the site or the model is missing, the assistant says what to do and offers to add your own key instead.
+
+Ollama **only works from the computer where it runs**: the app is served over HTTPS and Ollama over HTTP, so a phone cannot reach it. Any model that supports tool calling works (set it in _Settings → AI assistant_); models without native tool calling fall back to a text-based tool format.
+
+### Recommended: your own API key
+
+A small local model can pick the wrong tool or lose track of a long analysis. For more power and reliability, and to use the assistant on your phone, plug in your own key: in _Settings → AI assistant_, press _Use my Claude key_ (or pick another provider), paste your key and press _Test connection_.
+
+| Provider               | Notes                                                                                                                                                                                        |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Anthropic (Claude)** | Recommended. Works from the browser. Default model: `claude-opus-5-5` (`claude-haiku-5-5` costs much less).                                                                                  |
+| **OpenAI**             | Works from the browser.                                                                                                                                                                      |
+| **OpenAI-compatible**  | Any API with an OpenAI-style endpoint and a configurable base URL (Mistral, Groq, OpenRouter, LM Studio…). Some providers block calls from a browser (CORS): the app detects it and says so. |
+
+**About your key**: it is stored only on this device, never shown again after you type it, never exported, and can be deleted in one click. Use a key with a spending limit. Each conversation shows its token count and estimated cost.
+
+Whatever the model, the guardrails are the same: the tools compute every figure, the assistant cites them, and nothing is saved (training plan, play) without your confirmation. An option replaces player names with jersey numbers in everything sent to the model.
 
 ## Architecture
 
@@ -89,7 +111,7 @@ flowchart LR
     SW["Service worker<br/>offline cache"]
   end
   Pages["GitHub Pages<br/>static files"] -->|"first load, updates"| SW
-  UI -->|"your key, direct call"| LLM["Your AI provider<br/>Claude, OpenAI, compatible, Ollama"]
+  UI -->|"direct call"| LLM["Local Ollama (default)<br/>or your own key: Claude, OpenAI, compatible"]
   Device <-->|"files and QR codes"| Other["Another coach's device"]
 ```
 
