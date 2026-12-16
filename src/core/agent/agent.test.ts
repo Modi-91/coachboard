@@ -175,6 +175,33 @@ describe('lineup tool', () => {
   });
 });
 
+describe('live game tool', () => {
+  it('reads the game being recorded, with partial figures', () => {
+    const data = run('get_live_match', {});
+    expect(data).toMatchObject({
+      opponent: 'Bears',
+      status: 'live',
+      period: 'Q1',
+      score: { us: 2, them: 0 },
+      margin: 2,
+      lineups_recorded: false,
+    });
+    expect(data.note).toMatch(/partial/);
+    expect(data.players[0]).toMatchObject({ jersey: '4', points: 2, on_court: null });
+  });
+
+  it('says when no game is in progress', () => {
+    const ctx = buildContextFixture();
+    const result = executeTool('get_live_match', {}, { ...ctx, games: ctx.games.slice(0, 2) });
+    expect(result).toEqual({ ok: false, error: expect.stringMatching(/No game in progress/) });
+  });
+
+  it('keeps names out when they are anonymized', () => {
+    const data = run('get_live_match', {}, buildContextFixture(true));
+    expect(JSON.stringify(data)).not.toMatch(/First|Last/);
+  });
+});
+
 describe('agent read tools', () => {
   it('lists games, most recent first, with live games apart', () => {
     const data = run('list_matches', {});
@@ -489,7 +516,7 @@ describe('agent loop', () => {
       expect(toolMessage.results[0]!.isError).toBe(false);
     }
     expect(requests[0]!.system.context).toContain('2026-12-02');
-    expect(requests[0]!.tools).toHaveLength(12);
+    expect(requests[0]!.tools).toHaveLength(14);
   });
 
   it('returns tool errors to the model instead of failing', async () => {

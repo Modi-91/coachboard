@@ -37,6 +37,7 @@ describe('agent tools on the demo data', () => {
   it('runs every tool without error', () => {
     const inputs: Record<string, unknown> = {
       get_player_stats: { player: '7' },
+      get_player_progress: { player: '7' },
       get_play_details: { play_id: ctx.plays[0]!.id.slice(0, 8) },
       draft_training_plan: {
         date: '2026-12-03',
@@ -63,8 +64,39 @@ describe('agent tools on the demo data', () => {
     };
     for (const tool of AGENT_TOOLS) {
       const result = executeTool(tool.name, inputs[tool.name] ?? {}, ctx);
+      // The demo games are all validated: there is no game in progress to read.
+      if (tool.name === 'get_live_match') {
+        expect(result).toEqual({ ok: false, error: expect.stringMatching(/No game in progress/) });
+        continue;
+      }
       expect(result, tool.name).toMatchObject({ ok: true });
     }
+  });
+
+  it("follows a player's progression game by game, with the trend computed", () => {
+    const data = run('get_player_progress', { player: '7' });
+    const own = ctx.games
+      .filter((g) => g.match.players.some((p) => p.jersey === '7'))
+      .sort((a, b) => a.match.date.localeCompare(b.match.date));
+    const pointsOf = (g: (typeof own)[number]) =>
+      g.state.players.find((l) => l.jersey === '7')!.points;
+    expect(data.games).toBe(own.length);
+    expect(data.by_game.map((g: Data) => g.points)).toEqual(own.map(pointsOf));
+    const half = Math.floor(own.length / 2);
+    const avg = (games: typeof own) =>
+      Math.round((sum(games.map(pointsOf)) / games.length) * 10) / 10;
+    const earlier = avg(own.slice(0, own.length - half));
+    const recent = avg(own.slice(-half));
+    expect(data.trend.earlier.points_per_game).toBe(earlier);
+    expect(data.trend.recent.points_per_game).toBe(recent);
+    expect(data.trend.change.points_per_game).toBe(Math.round((recent - earlier) * 10) / 10);
+    expect(data.best_game.points).toBe(Math.max(...own.map(pointsOf)));
+  });
+
+  it('limits the progression to the last N games', () => {
+    const data = run('get_player_progress', { player: '7', last_n_games: 3 });
+    expect(data.games).toBeLessThanOrEqual(3);
+    expect(data.note).toMatch(/not significant/);
   });
 
   it('lists the six games with the right scores, most recent first', () => {

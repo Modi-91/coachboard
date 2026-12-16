@@ -2,13 +2,19 @@
  * Tool descriptions sent to the model. Versioned on purpose: any change here can change
  * the agent's behaviour, so bump TOOL_DESCRIPTIONS_VERSION and re-run the model evaluation.
  */
-export const TOOL_DESCRIPTIONS_VERSION = '1.3.0';
+export const TOOL_DESCRIPTIONS_VERSION = '1.4.0';
 
 export const TOOL_DESCRIPTIONS = {
   list_matches:
     'Lists the games recorded for the team, most recent first: id, date, weekday, opponent, ' +
     'home/away, score, result and status (live games are not counted in season figures). ' +
     'Call it first when the coach mentions a game by opponent or date, to get its match_id.',
+  get_live_match:
+    'The game being recorded right now: period, score and score by period, margin, largest ' +
+    'lead and deficit, team fouls of the period and penalty, timeouts left, team shooting, ' +
+    'and every player line (on court or not, points, shooting, fouls and foul status, minutes ' +
+    'and plus-minus when lineups are recorded). Figures are partial. Use it for any question ' +
+    'about the current game ("where are we?", "who is in foul trouble?").',
   get_match_summary:
     'Box score of one game: final score, score by period, result, team shooting (2 pts, 3 pts, ' +
     'free throws, with percentages), every player line (points, shooting, fouls, and minutes ' +
@@ -24,6 +30,11 @@ export const TOOL_DESCRIPTIONS = {
     'compared with the team, games with 4 fouls or more, fouled-out games, minutes and ' +
     'plus-minus per game (null when lineups were not recorded), and the game-by-game ' +
     'log. The player is given by jersey number (e.g. "12") or, if names are shared, by name.',
+  get_player_progress:
+    "One player's progression over the last completed games (default 10): a line per game, " +
+    'oldest first (points, shooting, fouls, minutes, plus-minus), the best game, and a trend ' +
+    'comparing the earlier games with the most recent ones, with the change already ' +
+    'computed. Use it for "is he improving?" or a player\'s evolution.',
   get_lineup_stats:
     'The fives (groups of 5 players on court together) with their minutes, points for and ' +
     'against, plus-minus and plus-minus per 10 minutes, best first. For one game or summed ' +
