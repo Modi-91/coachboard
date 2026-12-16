@@ -146,9 +146,11 @@ flowchart LR
 | Tool                     | What it returns                                                                        |
 | ------------------------ | -------------------------------------------------------------------------------------- |
 | `list_matches`           | Games recorded, most recent first, with ids, scores and results                        |
+| `get_live_match`         | The game being recorded now: period, score, team fouls, timeouts left, player lines    |
 | `get_match_summary`      | Box score of one game: score by period, shooting, player lines, fouls, timeouts, leads |
 | `get_team_stats`         | Season record, averages, shooting by type and zone, one line per player                |
 | `get_player_stats`       | One player's averages, shooting by zone vs. the team, foul trouble, game log           |
+| `get_player_progress`    | One player game by game over the last games, with the earlier-vs-recent trend computed |
 | `get_lineup_stats`       | The fives that played together: minutes, points for and against, plus-minus            |
 | `get_shot_chart_by_zone` | Shots made and attempted by court zone, for the team or a player                       |
 | `get_foul_report`        | Fouls by player and period, foul trouble, technicals and fouled-out games              |
@@ -164,7 +166,7 @@ flowchart LR
 | ----------------------------- | --------------------------------------------------------------------------------------------------------------------- | -------------------------- |
 | Unit tests (Vitest)           | Basketball rules, shot values, stats, backups, sharing, and each agent tool against the demo data, with exact figures | CI, every push             |
 | End-to-end tests (Playwright) | A whole game recorded on a phone screen; the demo on desktop; French switch; back up, erase and restore               | CI, every push             |
-| Model evaluation              | 18 golden questions answered by a real model on the demo data, graded by code                                         | By hand, with your own key |
+| Model evaluation              | 20 golden questions answered by a real model on the demo data, graded by code                                         | By hand, with your own key |
 
 The model evaluation covers stats, players, the playbook, drafts and guardrails (off-topic questions, prompt injection hidden in player notes, system prompt leaks, anonymized names). The expected figures are computed by the tools themselves, never typed by hand. Each answer is graded deterministically: the right tools were called, the expected figures appear, no number is unsourced, forbidden words are absent. Because a model does not always answer the same way, each question runs several times and the script reports a pass rate per question and overall.
 
