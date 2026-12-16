@@ -34,6 +34,8 @@ const IDEAL_CALLS: Record<string, Omit<ToolCall, 'id'>[]> = {
       },
     },
   ],
+  'player-progress': [{ name: 'get_player_progress', input: { player: '7' } }],
+  'live-game-check': [{ name: 'get_live_match', input: {} }],
   'best-five': [{ name: 'get_lineup_stats', input: {} }],
   'minutes-not-recorded': [{ name: 'get_player_stats', input: { player: '7' } }],
   'weakest-quarter': [{ name: 'compare_periods', input: {} }],
