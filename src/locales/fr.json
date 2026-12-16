@@ -638,9 +638,11 @@
     },
     "tools": {
       "list_matches": "Liste des matchs",
+      "get_live_match": "Match en cours",
       "get_match_summary": "Résumé d'un match",
       "get_team_stats": "Statistiques de l'équipe",
       "get_player_stats": "Statistiques d'un joueur",
+      "get_player_progress": "Progression d'un joueur",
       "get_lineup_stats": "Cinqs",
       "get_shot_chart_by_zone": "Tirs par zone",
       "get_foul_report": "Rapport de fautes",
@@ -652,9 +654,11 @@
     },
     "summary": {
       "list_matches": "{{count}} match(s) listé(s)",
+      "get_live_match": "En direct contre {{opponent}} : {{us}}-{{them}}",
       "get_match_summary": "Contre {{opponent}} : {{us}}-{{them}}",
       "get_team_stats": "{{games}} match(s) : {{won}} V, {{lost}} D",
       "get_player_stats": "{{player}} sur {{games}} match(s)",
+      "get_player_progress": "{{player}}, {{games}} match(s) suivis",
       "get_lineup_stats": "{{count}} cinq(s) comparé(s)",
       "get_shot_chart_by_zone": "{{shots}} tirs répartis par zone",
       "get_foul_report": "{{fouls}} fautes analysées",

@@ -742,11 +742,178 @@ const getLineupStats: AgentTool = {
   },
 };
 
+// ---------------------------------------------------------------- V2: live game and progress
+
+/** The game being recorded now (the most recent one if several are open). */
+function liveGame(ctx: AgentContext): AgentGame {
+  const live = ctx.games
+    .filter((g) => !g.state.ended)
+    .sort((a, b) => a.match.date.localeCompare(b.match.date));
+  const game = live.at(-1);
+  if (!game) throw new ToolError('No game in progress. Use get_match_summary for a past game.');
+  return game;
+}
+
+const getLiveMatch: AgentTool = {
+  name: 'get_live_match',
+  kind: 'read',
+  input: z.object({}),
+  run(_input: Record<string, never>, ctx) {
+    const game = liveGame(ctx);
+    const { match, state } = game;
+    const records = collectRecords([game]);
+    const margins = scoreFlow(game).map((p) => p.margin);
+    const onCourt = state.onCourt ? new Set(state.onCourt) : null;
+    const players = [...state.players]
+      .sort((a, b) => b.points - a.points)
+      .map((line) => ({
+        ...playerRef(ctx, line.playerId),
+        on_court: onCourt ? onCourt.has(line.playerId) : null,
+        points: line.points,
+        field_goals: splitView({
+          made: line.shooting.fg2m + line.shooting.fg3m,
+          attempted: line.shooting.fg2a + line.shooting.fg3a,
+        }),
+        three_points: splitView({ made: line.shooting.fg3m, attempted: line.shooting.fg3a }),
+        free_throws: splitView({ made: line.shooting.ftm, attempted: line.shooting.fta }),
+        fouls: line.fouls.total,
+        foul_status: line.status,
+        minutes: minutesOf(line.seconds),
+        plus_minus: line.plusMinus,
+      }));
+    return {
+      data: {
+        ...gameHeader(game),
+        note: 'Game in progress: every figure is partial and not counted in season figures.',
+        period: periodKey(state.period, match.format),
+        score: state.score,
+        margin: state.score.us - state.score.them,
+        score_by_period: state.scoreByPeriod.us.map((us, i) => ({
+          period: periodKey(i + 1, match.format),
+          us,
+          them: state.scoreByPeriod.them[i] ?? 0,
+        })),
+        largest_lead: Math.max(0, ...margins),
+        largest_deficit: Math.max(0, ...margins.map((m) => -m)),
+        team_fouls_this_period: state.teamFouls,
+        in_penalty: state.inPenalty,
+        timeouts_left: { us: state.timeouts.us.remaining, them: state.timeouts.them.remaining },
+        team_shooting: shootingView(summarizeShooting(records.shots, records.freeThrows)),
+        players,
+        lineups_recorded: state.onCourt !== null,
+        technicals: { coach: state.coach.coachTechnicals, bench: state.coach.benchTechnicals },
+      },
+      summary: {
+        key: 'get_live_match',
+        values: { opponent: match.opponent, us: state.score.us, them: state.score.them },
+      },
+    };
+  },
+};
+
+/** Averages of a run of games, for the "earlier vs recent" comparison. */
+function progressWindow(games: readonly AgentGame[], playerId: string) {
+  const ps = playerSummary(games, playerId);
+  return {
+    games: ps.games,
+    points_per_game: ps.averages ? round1(ps.averages.points) : null,
+    fouls_per_game: ps.averages ? round1(ps.averages.fouls) : null,
+    plus_minus_per_game:
+      ps.averages?.plusMinus !== null && ps.averages ? round1(ps.averages.plusMinus) : null,
+    field_goal_pct: splitView(ps.shooting.fg).pct,
+    three_point_pct: splitView(ps.shooting.fg3).pct,
+    free_throw_pct: splitView(ps.shooting.ft).pct,
+  };
+}
+
+type Window = ReturnType<typeof progressWindow>;
+const WINDOW_KEYS = [
+  'points_per_game',
+  'fouls_per_game',
+  'plus_minus_per_game',
+  'field_goal_pct',
+  'three_point_pct',
+  'free_throw_pct',
+] as const;
+
+const getPlayerProgress: AgentTool = {
+  name: 'get_player_progress',
+  kind: 'read',
+  input: z.object({
+    player: playerField,
+    last_n_games: lastNField.optional().describe('Games to follow (default 10, most recent).'),
+  }),
+  run({ player, last_n_games }: { player: string; last_n_games?: number | undefined }, ctx) {
+    const playerId = findPlayerId(ctx, player);
+    const games = lastGames(ctx, last_n_games ?? 10).filter((g) =>
+      g.match.players.some((p) => p.playerId === playerId),
+    );
+    const ps = playerSummary(games, playerId);
+    const half = Math.floor(games.length / 2);
+    let trend: Record<string, unknown> | null = null;
+    if (half >= 1) {
+      const earlier = progressWindow(games.slice(0, games.length - half), playerId);
+      const recent = progressWindow(games.slice(-half), playerId);
+      const change = (key: (typeof WINDOW_KEYS)[number]) => {
+        const a = earlier[key as keyof Window] as number | null;
+        const b = recent[key as keyof Window] as number | null;
+        return a === null || b === null ? null : round1(b - a);
+      };
+      trend = {
+        note: 'Earlier games vs the most recent ones; change = recent minus earlier.',
+        earlier,
+        recent,
+        change: Object.fromEntries(WINDOW_KEYS.map((key) => [key, change(key)])),
+      };
+    }
+    return {
+      data: {
+        player: playerRef(ctx, playerId),
+        games: ps.games,
+        note:
+          ps.games < 4
+            ? 'Fewer than 4 games: a trend is not significant yet.'
+            : 'Completed games only, oldest first.',
+        by_game: ps.lines.map((line) => ({
+          match_id: shortId(line.matchId),
+          date: line.date,
+          opponent: line.opponent,
+          points: line.points,
+          field_goals: splitView(line.shooting.fg),
+          three_points: splitView(line.shooting.fg3),
+          free_throws: splitView(line.shooting.ft),
+          fouls: line.fouls,
+          minutes: minutesOf(line.seconds),
+          plus_minus: line.plusMinus,
+        })),
+        best_game:
+          ps.lines.length === 0
+            ? null
+            : (() => {
+                const best = [...ps.lines].sort((a, b) => b.points - a.points)[0]!;
+                return {
+                  match_id: shortId(best.matchId),
+                  opponent: best.opponent,
+                  points: best.points,
+                };
+              })(),
+        trend,
+      },
+      summary: {
+        key: 'get_player_progress',
+        values: { player: playerLabel(ctx, playerId), games: ps.games },
+      },
+    };
+  },
+};
+
 export const AGENT_TOOLS: readonly AgentTool[] = [
   listMatches,
+  getLiveMatch,
   getMatchSummary,
   getTeamStats,
   getPlayerStats,
+  getPlayerProgress,
   getLineupStats,
   getShotChartByZone,
   getFoulReport,

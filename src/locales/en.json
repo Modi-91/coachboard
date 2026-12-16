@@ -638,9 +638,11 @@
     },
     "tools": {
       "list_matches": "Game list",
+      "get_live_match": "Game in progress",
       "get_match_summary": "Game summary",
       "get_team_stats": "Team statistics",
       "get_player_stats": "Player statistics",
+      "get_player_progress": "Player progression",
       "get_lineup_stats": "Lineups",
       "get_shot_chart_by_zone": "Shots by zone",
       "get_foul_report": "Foul report",
@@ -652,9 +654,11 @@
     },
     "summary": {
       "list_matches": "{{count}} game(s) listed",
+      "get_live_match": "Live against {{opponent}}: {{us}}-{{them}}",
       "get_match_summary": "Against {{opponent}}: {{us}}-{{them}}",
       "get_team_stats": "{{games}} game(s): {{won}} W, {{lost}} L",
       "get_player_stats": "{{player}} over {{games}} game(s)",
+      "get_player_progress": "{{player}}, {{games}} game(s) followed",
       "get_lineup_stats": "{{count}} five(s) compared",
       "get_shot_chart_by_zone": "{{shots}} shots by zone",
       "get_foul_report": "{{fouls}} fouls analyzed",
