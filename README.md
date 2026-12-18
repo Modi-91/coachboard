@@ -12,6 +12,7 @@
   <img src="docs/media/playbook.gif" alt="An animated play from the playbook" width="260" />
 </p>
 
+- **Voice and quick entry** (V2): say or type "23 scores a three", "7 out, 12 in" or "foul on 5", check what was understood and record it in one tap; a shot is one tap on "2 pts" or "3 pts", with the court only if you want a shot chart. Live alerts for foul trouble, the penalty, missed-shot streaks and opponent runs. All of it works offline: the AI only helps with sentences the built-in parser does not understand.
 - **Live game entry** designed for the bench: tap the court where the shot was taken, pick the player, made or missed. Free throws, personal, technical and unsportsmanlike fouls, coach and bench technicals, opponent points, the starting five and substitutions (the coach types the time left, which gives minutes played and plus-minus), timeouts with the FIBA quotas, a one-tap "−1" correction, undo, overtime, team-foul and 4-foul alerts.
 - **Stats and shot charts**: box scores with minutes and plus-minus, the best fives, score by period, shooting by zone, player trends and a season dashboard.
 - **Playbook editor**: FIBA court, drag-and-drop players and ball, move / pass / dribble / screen arrows, several steps per play with an animated playback, PNG export.
@@ -55,7 +56,7 @@ Everything lives on your device (IndexedDB), so the device is the only copy.
 
 ### File formats
 
-Every CoachBoard file is JSON with a `format` and a `schema_version` (currently 5), validated in full before anything is merged. The app recognizes a file by its `format`, never by its extension: on Android, where Chrome refuses to share `.json` files, the same content is shared as `.txt` and imports the same way.
+Every CoachBoard file is JSON with a `format` and a `schema_version` (currently 6), validated in full before anything is merged. The app recognizes a file by its `format`, never by its extension: on Android, where Chrome refuses to share `.json` files, the same content is shared as `.txt` and imports the same way.
 
 | Format              | Holds                                                   | Made by                                  |
 | ------------------- | ------------------------------------------------------- | ---------------------------------------- |
@@ -66,7 +67,7 @@ Every CoachBoard file is JSON with a `format` and a `schema_version` (currently 
 | `coachboard-backup` | Everything except the AI key and device settings        | Settings → Back up now                   |
 | CSV (`;` in French) | Roster, results or player stats, UTF-8 with BOM         | Teams or Games → Select → Export (.csv)  |
 
-A bundle never lets the receiving phone record a game; only a hand-off does. An app older than schema version 5 does not know the bundle format and answers "not a CoachBoard file".
+A bundle never lets the receiving phone record a game; only a hand-off does. An app older than schema version 5 does not know the bundle format and answers "not a CoachBoard file". Version 6 adds shots recorded without a position: an older app answers "newer version".
 
 ## AI assistant: Ollama by default, your own key for more power
 
