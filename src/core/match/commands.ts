@@ -27,12 +27,35 @@ function activePlayer({ state }: Ctx, playerId: string): PlayerLine {
   return line;
 }
 
+/**
+ * A field goal. With a point, the value is deduced from it (and may be corrected); without
+ * one (quick entry), the value must be given and the shot stays off the shot chart.
+ */
 export function shotCommand(
   ctx: Ctx,
-  input: { playerId: string; point: CourtPoint; made: boolean; value?: 2 | 3 },
+  input: {
+    playerId: string;
+    point?: CourtPoint | undefined;
+    made: boolean;
+    value?: 2 | 3;
+    approximate?: boolean;
+  },
 ): NewMatchEvent {
   assertLive(ctx);
   activePlayer(ctx, input.playerId);
+  if (!input.point) {
+    if (!input.value) throw new DomainError('VALIDATION_FAILED', { field: 'value' });
+    return {
+      type: 'shot',
+      period: ctx.state.period,
+      payload: {
+        playerId: input.playerId,
+        made: input.made,
+        value: input.value,
+        valueOverridden: false,
+      },
+    };
+  }
   const { x, y } = clampToHalfCourt(input.point);
   const deduced = shotValueAt({ x, y });
   const value = input.value ?? deduced;
@@ -43,6 +66,7 @@ export function shotCommand(
       playerId: input.playerId,
       x,
       y,
+      ...(input.approximate ? { approximate: true } : {}),
       made: input.made,
       value,
       valueOverridden: value !== deduced,
@@ -237,14 +261,27 @@ export function amendCommand(ctx: Ctx, targetId: string, patch: AmendPatch): New
     throw new DomainError('PLAYER_NOT_IN_MATCH', { playerId: patch.playerId });
   }
   const next = { ...patch };
-  if (
-    item.event.type === 'shot' &&
-    (next.x !== undefined || next.y !== undefined) &&
-    next.value === undefined
-  ) {
-    const current = item.payload as { x: number; y: number; valueOverridden: boolean };
-    if (!current.valueOverridden)
-      next.value = shotValueAt({ x: next.x ?? current.x, y: next.y ?? current.y });
+  if (item.event.type === 'shot' && (next.x !== undefined || next.y !== undefined)) {
+    const current = item.payload as {
+      x?: number;
+      y?: number;
+      approximate?: boolean;
+      valueOverridden: boolean;
+    };
+    const x = next.x ?? current.x;
+    const y = next.y ?? current.y;
+    if (x === undefined || y === undefined) {
+      throw new DomainError('VALIDATION_FAILED', { field: 'position' });
+    }
+    next.x = x;
+    next.y = y;
+    // A shot placed later (it had no position, or only an approximate one) keeps its value:
+    // the coach said it, the tap only says where.
+    const placedLater = current.x === undefined || current.approximate === true;
+    if (current.approximate) next.approximate = false;
+    if (next.value === undefined && !current.valueOverridden && !placedLater) {
+      next.value = shotValueAt({ x, y });
+    }
   }
   return { type: 'amend', period: ctx.state.period, payload: { targetId, patch: next } };
 }

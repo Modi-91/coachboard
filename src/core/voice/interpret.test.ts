@@ -63,7 +63,7 @@ describe('planning actions with the match rules', () => {
     });
   });
 
-  it('asks for the position or the value of a shot that lacks them', () => {
+  it('records a shot said without its place with no position, and asks for a missing value', () => {
     const t = liveMatch();
     const planned = planActions(
       [
@@ -72,10 +72,22 @@ describe('planning actions with the match rules', () => {
       ],
       t.ctx(),
     );
-    expect(planned.map((p) => (p.status === 'incomplete' ? p.missing : p.status))).toEqual([
-      'position',
-      'value',
-    ]);
+    expect(planned[0]).toMatchObject({ status: 'ready', event: { type: 'shot' } });
+    if (planned[0]!.status !== 'ready') return;
+    expect(planned[0]!.event.payload).not.toHaveProperty('x');
+    expect(planned[1]).toMatchObject({ status: 'incomplete', missing: 'value' });
+  });
+
+  it('places a shot said with its zone at the zone, marked approximate', () => {
+    const t = liveMatch();
+    const [planned] = planActions(
+      [{ type: 'shot', jersey: '4', made: true, value: 3, zone: 'corner3_right' }],
+      t.ctx(),
+    );
+    expect(planned).toMatchObject({
+      status: 'ready',
+      event: { payload: { x: 7.05, y: 1.4, approximate: true, value: 3 } },
+    });
   });
 
   it('gives the usual error codes', () => {

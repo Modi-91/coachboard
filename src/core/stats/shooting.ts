@@ -19,6 +19,8 @@ export interface ShootingSummary {
   fg3: Split;
   ft: Split;
   zones: Record<ShotZone, Split>;
+  /** Field goals recorded without a position: counted above, not in the zones. */
+  unplaced: Split;
 }
 
 const empty = (): Split => ({ made: 0, attempted: 0 });
@@ -33,6 +35,7 @@ export function summarizeShooting(
     fg2: empty(),
     fg3: empty(),
     ft: empty(),
+    unplaced: empty(),
     zones: Object.fromEntries(SHOT_ZONES.map((zone) => [zone, empty()])) as Record<ShotZone, Split>,
   };
   for (const shot of shots) {
@@ -40,7 +43,7 @@ export function summarizeShooting(
     for (const split of [
       summary.fg,
       shot.value === 3 ? summary.fg3 : summary.fg2,
-      summary.zones[shot.zone],
+      shot.zone === null ? summary.unplaced : summary.zones[shot.zone],
     ]) {
       split.attempted += 1;
       split.made += made;

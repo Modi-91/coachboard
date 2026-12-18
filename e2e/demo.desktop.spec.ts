@@ -52,8 +52,10 @@ test('backs up, erases the device and restores everything', async ({ page }) => 
 
   await page.getByRole('button', { name: 'Erase all data on this device' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Erase everything' }).click();
-  // Back to the very first screen: nothing is left on the device.
-  await start(page);
+  // Back to the very first screen: nothing is left on the device. The app reloads itself
+  // after erasing, so wait for that reload instead of navigating (which can collide with it).
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByRole('heading', { name: 'Teams' })).toBeVisible();
   await expect(page.getByText('No team yet')).toBeVisible();
 
   await page.getByRole('link', { name: 'Settings' }).click();

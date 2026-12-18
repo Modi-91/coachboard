@@ -86,7 +86,7 @@ describe('shared files', () => {
     expect(reason('{"format":"coachboard-team","schema_version":1}')).toBe('INVALID_FILE');
   });
 
-  it('reads game files from version 1 to 4, with timeout, lineup and substitution events', () => {
+  it('reads game files from version 1 to 6, with timeout, lineup, substitution and unplaced shot events', () => {
     const matchId = '00000000-0000-4000-8000-000000000999';
     const playerId = '00000000-0000-4000-8000-000000000100';
     const deviceId = '00000000-0000-4000-8000-000000000001';
@@ -137,7 +137,9 @@ describe('shared files', () => {
     const v4 = parseSharedFile(file(4, [event(1, 'substitution', sub)]));
     expect(v4.format).toBe('coachboard-match');
     expect(parseSharedFile(file(5, [])).format).toBe('coachboard-match');
-    expect(() => parseSharedFile(file(6, []))).toThrow(ShareParseError);
+    const unplaced = { playerId, made: true, value: 3, valueOverridden: false };
+    expect(parseSharedFile(file(6, [event(1, 'shot', unplaced)])).format).toBe('coachboard-match');
+    expect(() => parseSharedFile(file(7, []))).toThrow(ShareParseError);
   });
 
   describe('bundle', () => {
@@ -189,7 +191,7 @@ describe('shared files', () => {
       expect(reason(bundle({ teams: [], players: [], matches: [], events: [] }))).toBe(
         'INVALID_FILE',
       );
-      expect(reason(bundle({ schema_version: 6 }))).toBe('NEWER_VERSION');
+      expect(reason(bundle({ schema_version: 7 }))).toBe('NEWER_VERSION');
     });
 
     it('counts the QR codes before showing them', async () => {
