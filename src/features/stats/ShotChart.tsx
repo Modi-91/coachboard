@@ -1,7 +1,13 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, X } from 'lucide-react';
-import { SHOT_ZONES, ZONE_LABEL_POINTS, summarizeShooting, type ShotRecord } from '@/core/stats';
+import {
+  SHOT_ZONES,
+  ZONE_LABEL_POINTS,
+  placedShots,
+  summarizeShooting,
+  type ShotRecord,
+} from '@/core/stats';
 import { Segmented } from '@/ui/components/Segmented';
 import { HalfCourt } from '@/ui/court/HalfCourt';
 import { courtToPixels } from '@/ui/court/courtLayout';
@@ -13,13 +19,16 @@ type Mode = 'shots' | 'zones';
 
 /**
  * Shot chart: every shot (green dot made, red cross missed), or the success rate per
- * zone. Free throws are not on the chart: they have no position.
+ * zone. Free throws are not on the chart: they have no position, and neither have shots
+ * recorded in quick entry (they still count in every percentage).
  */
-export function ShotChart({ shots, title }: { shots: readonly ShotRecord[]; title: string }) {
+export function ShotChart({ shots: all, title }: { shots: readonly ShotRecord[]; title: string }) {
   const { t, i18n } = useTranslation();
   const { settings } = useSettings();
   const [mode, setMode] = useState<Mode>('shots');
   const [ref, width] = useElementWidth<HTMLDivElement>();
+  const shots = placedShots(all);
+  const unplaced = all.length - shots.length;
   const zones = summarizeShooting(shots, []).zones;
   const made = shots.filter((s) => s.made).length;
 
@@ -65,6 +74,11 @@ export function ShotChart({ shots, title }: { shots: readonly ShotRecord[]; titl
           : null}
       </div>
 
+      {unplaced > 0 ? (
+        <p className="text-muted text-center text-xs">
+          {t('stats.unplacedShots', { count: unplaced })}
+        </p>
+      ) : null}
       {mode === 'shots' ? (
         <p className="text-muted flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-sm">
           <span className="inline-flex items-center gap-1">

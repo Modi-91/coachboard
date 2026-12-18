@@ -29,11 +29,24 @@ interface RecordBase {
 }
 
 export interface ShotRecord extends RecordBase {
-  x: number;
-  y: number;
+  /** Absent for a shot recorded without its position (quick entry). */
+  x?: number | undefined;
+  y?: number | undefined;
   made: boolean;
   value: 2 | 3;
-  zone: ShotZone;
+  /** Null when the shot has no position: it counts in percentages, not on the chart. */
+  zone: ShotZone | null;
+}
+
+/** Shots that can be drawn on a court. */
+export function placedShots<S extends ShotRecord>(
+  shots: readonly S[],
+): (S & { x: number; y: number; zone: ShotZone })[] {
+  return shots.filter((s) => s.x !== undefined && s.y !== undefined && s.zone !== null) as (S & {
+    x: number;
+    y: number;
+    zone: ShotZone;
+  })[];
 }
 
 export interface FreeThrowRecord extends RecordBase {
@@ -83,7 +96,7 @@ export function gameRecords({ match, state }: GameRecord): GameRecords {
         y: p.y,
         made: p.made,
         value: p.value,
-        zone: shotZone(p, p.value),
+        zone: p.x !== undefined && p.y !== undefined ? shotZone({ x: p.x, y: p.y }, p.value) : null,
       });
     } else if (event.type === 'free_throw') {
       const p = payload as FreeThrowPayload;

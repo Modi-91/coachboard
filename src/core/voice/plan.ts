@@ -23,8 +23,8 @@ import type { MatchAction } from './actions';
 
 export type PlannedAction =
   | { action: MatchAction; status: 'ready'; event: NewMatchEvent }
-  /** The sentence lacks something the event needs: the 2 or 3 points, or where the shot was taken. */
-  | { action: MatchAction; status: 'incomplete'; missing: 'value' | 'position' }
+  /** The sentence does not say whether the shot was worth 2 or 3 points. */
+  | { action: MatchAction; status: 'incomplete'; missing: 'value' }
   | {
       action: MatchAction;
       status: 'error';
@@ -55,17 +55,19 @@ function playerId(ctx: PlanContext, jersey: string): string {
   return id;
 }
 
-function toEvent(ctx: PlanContext, action: MatchAction): NewMatchEvent | 'value' | 'position' {
+function toEvent(ctx: PlanContext, action: MatchAction): NewMatchEvent | 'value' {
   switch (action.type) {
     case 'shot': {
       const id = playerId(ctx, action.jersey);
       if (!action.value) return 'value';
-      if (!action.zone) return 'position';
+      // A zone said aloud places the shot at the zone's middle, marked approximate;
+      // otherwise the shot has no position, as in quick entry.
       return shotCommand(ctx, {
         playerId: id,
-        point: ZONE_LABEL_POINTS[action.zone],
+        point: action.zone ? ZONE_LABEL_POINTS[action.zone] : undefined,
         made: action.made,
         value: action.value,
+        approximate: action.zone !== undefined,
       });
     }
     case 'free_throw':
@@ -106,9 +108,7 @@ export function planActions(actions: readonly MatchAction[], ctx: PlanContext): 
   return actions.map((action) => {
     try {
       const result = toEvent(ctx, action);
-      if (result === 'value' || result === 'position') {
-        return { action, status: 'incomplete', missing: result };
-      }
+      if (result === 'value') return { action, status: 'incomplete', missing: 'value' };
       return { action, status: 'ready', event: result };
     } catch (error) {
       if (isDomainError(error)) {

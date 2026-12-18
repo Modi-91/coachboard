@@ -11,11 +11,12 @@ import { trainingPlanSchema } from '../schemas/training';
  */
 /**
  * Version 2 adds timeout events to games, version 3 lineup events, version 4 substitution
- * events, version 5 the `coachboard-bundle` format. Older versions are still read: every
+ * events, version 5 the `coachboard-bundle` format, version 6 shots without a position
+ * (quick and voice entry). Older versions are still read: every
  * change is additive, and a device running an older app answers "newer version" to a newer
  * file instead of failing on an unknown event.
  */
-export const SHARE_SCHEMA_VERSION = 5;
+export const SHARE_SCHEMA_VERSION = 6;
 
 export const MATCH_FILE_FORMAT = 'coachboard-match';
 export const TEAM_FILE_FORMAT = 'coachboard-team';

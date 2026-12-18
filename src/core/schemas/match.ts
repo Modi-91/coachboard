@@ -93,14 +93,25 @@ export type Match = z.infer<typeof matchSchema>;
 
 const point = { x: z.number().min(-7.5).max(7.5), y: z.number().min(0).max(14) };
 
-export const shotPayloadSchema = z.object({
-  playerId: z.uuid(),
-  ...point,
-  made: z.boolean(),
-  value: z.union([z.literal(2), z.literal(3)]),
-  /** True when the coach changed the value deduced from the position. */
-  valueOverridden: z.boolean().default(false),
-});
+export const shotPayloadSchema = z
+  .object({
+    playerId: z.uuid(),
+    /**
+     * Where the shot was taken. Optional since V2: in quick entry the coach only gives
+     * 2 or 3 points, and the shot counts everywhere except on the shot chart.
+     */
+    x: point.x.optional(),
+    y: point.y.optional(),
+    /** Placed at the middle of a zone said by voice ("from the left corner"), not tapped. */
+    approximate: z.boolean().optional(),
+    made: z.boolean(),
+    value: z.union([z.literal(2), z.literal(3)]),
+    /** True when the coach changed the value deduced from the position. */
+    valueOverridden: z.boolean().default(false),
+  })
+  .refine((p) => (p.x === undefined) === (p.y === undefined), {
+    message: 'x and y go together',
+  });
 
 export const freeThrowPayloadSchema = z
   .object({
@@ -204,6 +215,7 @@ export const matchEventSchema = z.discriminatedUnion('type', [
           made: z.union([z.boolean(), z.number().int().min(0).max(3)]),
           value: z.union([z.literal(2), z.literal(3)]),
           valueOverridden: z.boolean(),
+          approximate: z.boolean(),
           attempted: z.number().int().min(1).max(3),
           kind: z.enum(FOUL_KINDS),
           team: z.enum(['us', 'them']),

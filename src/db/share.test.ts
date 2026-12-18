@@ -247,7 +247,7 @@ describe('sharing between devices', () => {
       await expect(
         b.share.importText(json({ ...file, players: [...file.players, orphan] })),
       ).rejects.toMatchObject({ reason: 'INVALID_FILE' });
-      await expect(b.share.importText(json({ ...file, schema_version: 6 }))).rejects.toMatchObject({
+      await expect(b.share.importText(json({ ...file, schema_version: 7 }))).rejects.toMatchObject({
         reason: 'NEWER_VERSION',
       });
       expect(await rosterAndGames(b.db)).toEqual({
