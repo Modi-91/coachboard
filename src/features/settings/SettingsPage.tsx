@@ -24,6 +24,7 @@ import { Card, SectionTitle } from '@/ui/components/Card';
 import { PageHeader } from '@/ui/components/PageHeader';
 import { Segmented } from '@/ui/components/Segmented';
 import { AiSettingsCard } from './AiSettingsCard';
+import { LiveEntryCard } from './LiveEntryCard';
 import { BackupCard } from '@/features/backup/BackupCard';
 import { ReceiveDialog } from '@/features/share/ReceiveDialog';
 import { DemoButton } from '@/features/demo/DemoButton';
@@ -118,6 +119,8 @@ export function SettingsPage() {
             ) : null}
           </dl>
         </Card>
+
+        <LiveEntryCard />
 
         <BackupCard />
 

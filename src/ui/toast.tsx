@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
-import { CheckCircle2, Info, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Info, XCircle } from 'lucide-react';
 import { cn } from './cn';
 
-type ToastTone = 'success' | 'error' | 'info';
+type ToastTone = 'success' | 'error' | 'info' | 'warning';
 
 interface Toast {
   id: number;
@@ -27,6 +27,7 @@ const icons = {
   success: <CheckCircle2 className="text-made size-5" aria-hidden />,
   error: <XCircle className="text-missed size-5" aria-hidden />,
   info: <Info className="text-accent size-5" aria-hidden />,
+  warning: <AlertTriangle className="text-warning size-5" aria-hidden />,
 };
 
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -65,7 +66,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toasts.map((toast) => (
           <div
             key={toast.id}
-            role={toast.tone === 'error' ? 'alert' : 'status'}
+            role={toast.tone === 'error' || toast.tone === 'warning' ? 'alert' : 'status'}
             className={cn(
               'border-border bg-surface-2 pointer-events-auto flex w-full max-w-md animate-[cb-pop_160ms_ease-out] items-center gap-3 rounded-2xl border px-4 py-3 shadow-lg',
             )}

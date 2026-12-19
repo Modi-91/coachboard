@@ -104,6 +104,20 @@
       "version": "Version {{version}}",
       "source": "Code source sur GitHub",
       "license": "Open source, licence MIT"
+    },
+    "live": {
+      "title": "Saisie en match",
+      "placeShots": "Placer les tirs sur le terrain",
+      "placeShotsHint": "Désactivé (par défaut) : un tir se saisit d'un tap sur « 2 pts » ou « 3 pts », sans le terrain. Activé : tu touches l'endroit de chaque tir, pour la carte des tirs.",
+      "voice": "Saisie vocale",
+      "voiceHint": "Le micro de l'écran de match utilise la reconnaissance vocale du navigateur : Chrome envoie l'audio à Google, Safari à Apple, pour le transformer en texte. L'app ne reçoit que le texte.",
+      "voiceUnsupported": "Ce navigateur n'a pas de reconnaissance vocale : tape les actions, ou utilise la dictée du clavier.",
+      "alerts": "Alertes en direct",
+      "alertsHint": "Un bandeau et une vibration pour les fautes, la pénalité, les séries de tirs ratés et les séries adverses. Calculées sur l'appareil.",
+      "missedStreak": "Tirs ratés de suite",
+      "missedStreakValue": "{{count}} de suite",
+      "opponentRun": "Série adverse",
+      "opponentRunValue": "{{points}}-0"
     }
   },
   "pwa": {
@@ -309,7 +323,8 @@
     "subNext_one": "Suivant : qui sort ({{count}})",
     "subNext_other": "Suivant : qui sort ({{count}})",
     "subOut": "Qui sort ? {{count}}/{{size}}",
-    "subSave": "Valider le changement"
+    "subSave": "Valider le changement",
+    "quickShot": "Tir · {{value}} pts"
   },
   "history": {
     "title": "Historique",
@@ -341,7 +356,11 @@
     "made": "marqué",
     "missed": "raté",
     "subTime": "Temps restant (m:ss)",
-    "subTimeHint": "Par exemple 7:32"
+    "subTimeHint": "Par exemple 7:32",
+    "unplaced": "sans position",
+    "approximate": "position approximative",
+    "position": "Position sur le terrain (touche pour la déplacer)",
+    "placeShot": "Touche l'endroit du tir (facultatif)"
   },
   "summary": {
     "title": "Récapitulatif du match",
@@ -463,7 +482,9 @@
     "scoreFlowAria": "Évolution de l'écart au score pendant le match, score final {{us}} à {{them}}",
     "scoreFlowHint": "Au-dessus de 0 : nous menons. En dessous : l'adversaire mène. Un point par panier.",
     "minutes": "Minutes",
-    "plusMinus": "Plus-moins"
+    "plusMinus": "Plus-moins",
+    "unplacedShots_one": "{{count}} tir enregistré sans position n'est pas sur la carte (il compte dans les pourcentages).",
+    "unplacedShots_other": "{{count}} tirs enregistrés sans position ne sont pas sur la carte (ils comptent dans les pourcentages)."
   },
   "ai": {
     "title": "Assistant IA",
@@ -1007,5 +1028,45 @@
       "yes": "Oui",
       "no": "Non"
     }
+  },
+  "voice": {
+    "speak": "Dicter une action",
+    "stop": "Arrêter l'écoute",
+    "inputLabel": "Dis ou tape une action",
+    "placeholder": "« 23 marque à 3 points », « 7 sort, 12 rentre »…",
+    "listening": "J'écoute…",
+    "send": "Lire cette action",
+    "thinking": "L'IA cherche à comprendre la phrase…",
+    "speechErrors": {
+      "denied": "Le micro est bloqué : autorise-le dans les réglages du navigateur, ou tape l'action.",
+      "network": "La reconnaissance vocale a besoin du réseau ici : tape l'action.",
+      "no-speech": "Rien entendu. Touche le micro et parle à nouveau.",
+      "other": "La reconnaissance vocale s'est arrêtée. Tape l'action."
+    },
+    "confirmTitle": "Enregistrer ces actions ?",
+    "heard": "Entendu :",
+    "byAi": "compris par l'IA",
+    "understood": "Actions comprises",
+    "shotNoValue": "#{{jersey}} {{result}} · 2 ou 3 points ?",
+    "substitution": "entre {{in}} · sort {{out}}",
+    "undo": "Annuler la dernière action",
+    "whichValue": "Ce tir valait combien de points ?",
+    "notUnderstood": "Pas compris : « {{text}} »",
+    "aiUnavailable": "L'IA n'a pas répondu : seule la compréhension intégrée a servi.",
+    "nothing": "Aucune action comprise. Reformule, ou utilise les boutons.",
+    "confirm_one": "Enregistrer",
+    "confirm_other": "Enregistrer {{count}} actions",
+    "recorded_one": "Action enregistrée",
+    "recorded_other": "{{count}} actions enregistrées",
+    "partlyRecorded": "{{recorded}} actions sur {{total}} enregistrées : vérifie l'historique."
+  },
+  "alerts": {
+    "foul_trouble": "#{{jersey}} a {{count}} fautes : une de plus et il sort.",
+    "fouled_out": "#{{jersey}} est exclu : fais-le remplacer.",
+    "penalty_us": "Équipe en pénalité : chaque faute donne maintenant des lancers francs.",
+    "penalty_them": "Adversaire en pénalité : attaquez le cercle, les fautes donnent des lancers.",
+    "missed_streak": "#{{jersey}} a raté {{count}} tirs de suite.",
+    "opponent_run": "Série de {{points}}-0 pour l'adversaire : pense au temps mort.",
+    "last_timeout": "Dernier temps mort de la mi-temps utilisé."
   }
 }
