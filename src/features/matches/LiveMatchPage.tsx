@@ -1,6 +1,7 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import {
   ArrowDownUp,
   ArrowRightLeft,
@@ -38,6 +39,7 @@ import {
   timeoutCommand,
   undoLastCommand,
 } from '@/core/match/commands';
+import { newAlerts, type LiveAlert } from '@/core/match/alerts';
 import type { MatchState } from '@/core/match/replay';
 import {
   FOUL_KINDS,
@@ -62,9 +64,11 @@ import { PlayerGrid } from './PlayerGrid';
 import { Scoreboard } from './Scoreboard';
 import { useMatch } from './useMatch';
 import { HandoffDialog } from '@/features/share/HandoffDialog';
+import { VoiceEntry } from './VoiceEntry';
 
 type Flow =
-  | { kind: 'shot'; point: CourtPoint; playerId?: string; value: 2 | 3 }
+  /** A shot: tapped on the court, or from the quick buttons (no position). */
+  | { kind: 'shot'; point?: CourtPoint; playerId?: string; value: 2 | 3 }
   | { kind: 'ft'; playerId?: string }
   | { kind: 'foul'; playerId?: string }
   | { kind: 'bench' }
@@ -108,6 +112,22 @@ function LiveEntry({ match, state, readOnly, run }: NonNullable<ReturnType<typeo
   const [courtRef, courtWidth] = useElementWidth<HTMLDivElement>();
   const locked = readOnly || state.ended;
   const ctx = { match, state };
+  const quickShots = !settings.placeShotsOnCourt;
+
+  // Live alerts: compare each new state with the previous one (works offline, no AI).
+  const previous = useRef<MatchState | null>(null);
+  useEffect(() => {
+    const before = previous.current;
+    previous.current = state;
+    if (!before || locked) return;
+    const alerts = newAlerts(before, state, match, settings.liveAlerts);
+    if (alerts.length === 0) return;
+    tapFeedback([80, 60, 80]);
+    for (const alert of alerts) {
+      toast.show(alertText(t, match, alert), { tone: 'warning', durationMs: 7000 });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state]);
 
   /** Runs a command, closes the flow and confirms with a toast offering "Undo". */
   const act = async (
@@ -219,45 +239,65 @@ function LiveEntry({ match, state, readOnly, run }: NonNullable<ReturnType<typeo
       ) : null}
       {handingOff ? <HandoffDialog match={match} onClose={() => setHandingOff(false)} /> : null}
 
-      <div
-        ref={courtRef}
-        className="rounded-card relative mx-auto w-full overflow-hidden"
-        style={{ maxWidth: COURT_MAX_WIDTH }}
-      >
-        <HalfCourt
-          width={courtWidth}
-          themeKey={settings.theme}
-          ariaLabel={t('live.courtLabel')}
-          pending={flow?.kind === 'shot' ? flow.point : null}
-          markers={state.history
-            .filter((item) => item.event.type === 'shot' && !item.voided)
-            .map((item) => {
-              const p = item.payload as { x: number; y: number; made: boolean };
-              return {
-                id: item.event.id,
-                x: p.x,
-                y: p.y,
-                made: p.made,
-                highlighted: item.event.period === state.period,
-              };
-            })}
-          onTap={
-            locked
-              ? undefined
-              : (point) => setFlow({ kind: 'shot', point, value: shotValueAt(point) })
-          }
-        />
-        {!locked && !hasShots ? (
-          <p className="bg-bg/75 text-text pointer-events-none absolute inset-x-3 bottom-3 rounded-xl px-3 py-2 text-center text-sm font-medium">
-            {t('live.tapCourt')}
-          </p>
-        ) : null}
-      </div>
+      {!locked ? <VoiceEntry match={match} state={state} run={run} /> : null}
+
+      {quickShots ? null : (
+        <div
+          ref={courtRef}
+          className="rounded-card relative mx-auto w-full overflow-hidden"
+          style={{ maxWidth: COURT_MAX_WIDTH }}
+        >
+          <HalfCourt
+            width={courtWidth}
+            themeKey={settings.theme}
+            ariaLabel={t('live.courtLabel')}
+            pending={flow?.kind === 'shot' ? (flow.point ?? null) : null}
+            markers={state.history
+              .filter((item) => item.event.type === 'shot' && !item.voided)
+              .flatMap((item) => {
+                const p = item.payload as { x?: number; y?: number; made: boolean };
+                if (p.x === undefined || p.y === undefined) return [];
+                return [
+                  {
+                    id: item.event.id,
+                    x: p.x,
+                    y: p.y,
+                    made: p.made,
+                    highlighted: item.event.period === state.period,
+                  },
+                ];
+              })}
+            onTap={
+              locked
+                ? undefined
+                : (point) => setFlow({ kind: 'shot', point, value: shotValueAt(point) })
+            }
+          />
+          {!locked && !hasShots ? (
+            <p className="bg-bg/75 text-text pointer-events-none absolute inset-x-3 bottom-3 rounded-xl px-3 py-2 text-center text-sm font-medium">
+              {t('live.tapCourt')}
+            </p>
+          ) : null}
+        </div>
+      )}
 
       <div
         className={cn('grid grid-cols-12 gap-2', locked && 'pointer-events-none opacity-40')}
         aria-disabled={locked}
       >
+        {quickShots
+          ? ([2, 3] as const).map((value) => (
+              <ActionButton
+                span={6}
+                key={value}
+                tone="accent"
+                large
+                onClick={() => setFlow({ kind: 'shot', value })}
+              >
+                {t('live.quickShot', { value })}
+              </ActionButton>
+            ))
+          : null}
         <ActionButton span={3} tone="accent" onClick={() => setFlow({ kind: 'ft' })}>
           {t('live.freeThrow')}
         </ActionButton>
@@ -1084,14 +1124,34 @@ function ResultButton({
   );
 }
 
-const SPAN = { 3: 'col-span-3', 4: 'col-span-4' } as const;
+/** The banner text of a live alert. */
+function alertText(t: TFunction, match: Match, alert: LiveAlert): string {
+  const jersey = (playerId: string) => jerseyOf(match, playerId);
+  switch (alert.kind) {
+    case 'foul_trouble':
+      return t('alerts.foul_trouble', { jersey: jersey(alert.playerId), count: alert.fouls });
+    case 'fouled_out':
+      return t('alerts.fouled_out', { jersey: jersey(alert.playerId) });
+    case 'team_penalty':
+      return alert.team === 'us' ? t('alerts.penalty_us') : t('alerts.penalty_them');
+    case 'missed_streak':
+      return t('alerts.missed_streak', { jersey: jersey(alert.playerId), count: alert.count });
+    case 'opponent_run':
+      return t('alerts.opponent_run', { points: alert.points });
+    case 'last_timeout':
+      return t('alerts.last_timeout');
+  }
+}
+
+const SPAN = { 3: 'col-span-3', 4: 'col-span-4', 6: 'col-span-6' } as const;
 
 /**
  * The live screen must fit a phone without scrolling: the court takes what the other
- * blocks leave (toolbar, scoreboard, 3 rows of actions, period button, paddings: about
- * 500 px), down to 260 px wide. The half court is 0.94 times as high as it is wide.
+ * blocks leave (toolbar, scoreboard, voice bar, 3 rows of actions, period button,
+ * paddings: about 570 px), down to 260 px wide. The half court is 0.94 times as high
+ * as it is wide. In quick entry (the V2 default) there is no court at all.
  */
-const COURT_MAX_WIDTH = 'max(260px, calc((100dvh - 500px) / 0.94))';
+const COURT_MAX_WIDTH = 'max(260px, calc((100dvh - 570px) / 0.94))';
 
 function ActionButton({
   children,
@@ -1101,6 +1161,7 @@ function ActionButton({
   disabled,
   label,
   span,
+  large = false,
 }: {
   children: ReactNode;
   onClick: () => void;
@@ -1109,6 +1170,8 @@ function ActionButton({
   disabled?: boolean;
   label?: string;
   span: keyof typeof SPAN;
+  /** The quick shot buttons: the most used action, so the biggest target. */
+  large?: boolean;
 }) {
   return (
     <button
@@ -1121,7 +1184,8 @@ function ActionButton({
       }}
       className={cn(
         SPAN[span],
-        'flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl border px-1 text-sm leading-tight font-semibold transition-transform active:scale-95 disabled:opacity-40',
+        large ? 'min-h-20 text-lg font-bold' : 'min-h-14 text-sm font-semibold',
+        'flex flex-col items-center justify-center gap-0.5 rounded-2xl border px-1 leading-tight transition-transform active:scale-95 disabled:opacity-40',
         tone === 'accent'
           ? 'border-accent/50 bg-accent/12 text-text'
           : tone === 'warning'

@@ -104,6 +104,20 @@
       "version": "Version {{version}}",
       "source": "Source code on GitHub",
       "license": "Open source, MIT license"
+    },
+    "live": {
+      "title": "Live entry",
+      "placeShots": "Place shots on the court",
+      "placeShotsHint": "Off (default): a shot is one tap on “2 pts” or “3 pts”, without the court. On: tap where each shot was taken, for the shot chart.",
+      "voice": "Voice entry",
+      "voiceHint": "The microphone on the game screen uses your browser's speech recognition: Chrome sends the audio to Google, Safari to Apple, to turn it into text. The app only receives the text.",
+      "voiceUnsupported": "This browser has no speech recognition: type the actions, or use your keyboard's dictation.",
+      "alerts": "Live alerts",
+      "alertsHint": "A banner and a vibration for foul trouble, the penalty, missed-shot streaks and opponent runs. Computed on the device.",
+      "missedStreak": "Missed shots in a row",
+      "missedStreakValue": "{{count}} in a row",
+      "opponentRun": "Opponent run",
+      "opponentRunValue": "{{points}}-0"
     }
   },
   "pwa": {
@@ -309,7 +323,8 @@
     "subNext_one": "Next: who goes out ({{count}})",
     "subNext_other": "Next: who goes out ({{count}})",
     "subOut": "Who goes out? {{count}}/{{size}}",
-    "subSave": "Confirm the substitution"
+    "subSave": "Confirm the substitution",
+    "quickShot": "Shot · {{value}} pts"
   },
   "history": {
     "title": "History",
@@ -341,7 +356,11 @@
     "made": "made",
     "missed": "missed",
     "subTime": "Time left (m:ss)",
-    "subTimeHint": "For example 7:32"
+    "subTimeHint": "For example 7:32",
+    "unplaced": "no position",
+    "approximate": "approximate position",
+    "position": "Position on the court (tap to move it)",
+    "placeShot": "Tap where the shot was taken (optional)"
   },
   "summary": {
     "title": "Game summary",
@@ -463,7 +482,9 @@
     "scoreFlowAria": "Score margin during the game, final score {{us}} to {{them}}",
     "scoreFlowHint": "Above 0: we lead. Below: the opponent leads. One point per basket.",
     "minutes": "Minutes",
-    "plusMinus": "Plus-minus"
+    "plusMinus": "Plus-minus",
+    "unplacedShots_one": "{{count}} shot recorded without a position is not on the chart (it counts in the percentages).",
+    "unplacedShots_other": "{{count}} shots recorded without a position are not on the chart (they count in the percentages)."
   },
   "ai": {
     "title": "AI assistant",
@@ -1007,5 +1028,45 @@
       "yes": "Yes",
       "no": "No"
     }
+  },
+  "voice": {
+    "speak": "Speak an action",
+    "stop": "Stop listening",
+    "inputLabel": "Say or type an action",
+    "placeholder": "“23 scores a three”, “7 out, 12 in”…",
+    "listening": "Listening…",
+    "send": "Read this action",
+    "thinking": "Asking the AI to understand the sentence…",
+    "speechErrors": {
+      "denied": "The microphone is blocked: allow it in the browser settings, or type the action.",
+      "network": "Speech recognition needs the network here: type the action instead.",
+      "no-speech": "Nothing heard. Tap the microphone and speak again.",
+      "other": "Speech recognition stopped. Type the action instead."
+    },
+    "confirmTitle": "Record these actions?",
+    "heard": "Heard:",
+    "byAi": "understood by the AI",
+    "understood": "Actions understood",
+    "shotNoValue": "#{{jersey}} {{result}} · 2 or 3 points?",
+    "substitution": "in {{in}} · out {{out}}",
+    "undo": "Cancel the last action",
+    "whichValue": "How many points was this shot worth?",
+    "notUnderstood": "Not understood: “{{text}}”",
+    "aiUnavailable": "The AI could not be reached: only the built-in understanding was used.",
+    "nothing": "No action understood. Rephrase it, or use the buttons.",
+    "confirm_one": "Record",
+    "confirm_other": "Record {{count}} actions",
+    "recorded_one": "Action recorded",
+    "recorded_other": "{{count}} actions recorded",
+    "partlyRecorded": "{{recorded}} of {{total}} actions recorded: check the history."
+  },
+  "alerts": {
+    "foul_trouble": "#{{jersey}} has {{count}} fouls: one more and they are out.",
+    "fouled_out": "#{{jersey}} is out of the game: substitute them.",
+    "penalty_us": "Team in the penalty: every foul now gives free throws.",
+    "penalty_them": "Opponent in the penalty: attack the basket, fouls give free throws.",
+    "missed_streak": "#{{jersey}} has missed {{count}} shots in a row.",
+    "opponent_run": "{{points}}-0 run for the opponent: consider a timeout.",
+    "last_timeout": "Last timeout of this half used."
   }
 }

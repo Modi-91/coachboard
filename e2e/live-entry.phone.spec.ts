@@ -1,10 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { createTeam, score, start, tapCourt } from './helpers';
+import { createTeam, placeShotsOnCourt, score, start, tapCourt } from './helpers';
 
 test('records a whole game live on a phone', async ({ page }) => {
   // A whole game is long: confirmation toasts must also clear before the last taps.
   test.setTimeout(60_000);
   await start(page);
+  await placeShotsOnCourt(page);
   await createTeam(page, 'Owls', [
     ['Alex', 'Morel', '7'],
     ['Sam', 'Diallo', '12'],

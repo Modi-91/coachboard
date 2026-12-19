@@ -14,6 +14,10 @@ import { cn } from '@/ui/cn';
 import { useToast } from '@/ui/toast';
 import { describeEvent, formatClock, isEditable, periodLabel } from './labels';
 import { PlayerGrid } from './PlayerGrid';
+import { HalfCourt } from '@/ui/court/HalfCourt';
+import { useElementWidth } from '@/ui/court/useElementWidth';
+import { useSettings } from '@/app/settings-context';
+import type { CourtPoint } from '@/core/court/geometry';
 import type { MatchContext } from './useMatch';
 
 export interface HistorySheetProps {
@@ -156,6 +160,13 @@ function EditForm({
   const [made, setMade] = useState(payload.made as boolean | number);
   const [value, setValue] = useState(payload.value as 2 | 3 | undefined);
   const [kind, setKind] = useState(payload.kind as (typeof FOUL_KINDS)[number] | undefined);
+  const { settings } = useSettings();
+  const [courtRef, courtWidth] = useElementWidth<HTMLDivElement>();
+  const initialPoint =
+    typeof payload.x === 'number' && typeof payload.y === 'number'
+      ? { x: payload.x, y: payload.y }
+      : null;
+  const [point, setPoint] = useState<CourtPoint | null>(initialPoint);
   const attempted = (payload.attempted as number | undefined) ?? 1;
   const [team, setTeam] = useState(payload.team as 'us' | 'them' | undefined);
   const [clock, setClock] = useState(
@@ -217,6 +228,22 @@ function EditForm({
           </button>
         </div>
       ) : null}
+      {item.event.type === 'shot' ? (
+        <div className="flex flex-col gap-1.5">
+          <p className="text-sm font-medium">
+            {initialPoint && !payload.approximate ? t('history.position') : t('history.placeShot')}
+          </p>
+          <div ref={courtRef} className="rounded-card mx-auto w-full max-w-xs overflow-hidden">
+            <HalfCourt
+              width={courtWidth}
+              themeKey={settings.theme}
+              ariaLabel={t('history.placeShot')}
+              pending={point}
+              onTap={setPoint}
+            />
+          </div>
+        </div>
+      ) : null}
       {item.event.type === 'free_throw' ? (
         <div className="grid grid-cols-4 gap-2">
           {Array.from({ length: attempted + 1 }, (_, n) => (
@@ -255,6 +282,10 @@ function EditForm({
             patch.valueOverridden = true;
           }
           if (kind && kind !== payload.kind) patch.kind = kind;
+          if (point && (point.x !== initialPoint?.x || point.y !== initialPoint?.y)) {
+            patch.x = Math.round(point.x * 100) / 100;
+            patch.y = Math.round(point.y * 100) / 100;
+          }
           onSave(patch);
         }}
       >

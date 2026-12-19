@@ -2,6 +2,7 @@ import type { TFunction } from 'i18next';
 import { periodInfo } from '@/core/match/periods';
 import { AMENDABLE, type HistoryItem, type MatchState } from '@/core/match/replay';
 import type { Match, MatchEvent } from '@/core/schemas/match';
+import type { MatchAction } from '@/core/voice';
 
 export function periodLabel(
   t: TFunction,
@@ -40,11 +41,13 @@ export function describeEvent(
   switch (event.type) {
     case 'shot': {
       const p = payload as typeof event.payload;
-      return t('history.items.shot', {
+      const text = t('history.items.shot', {
         jersey: jersey(p.playerId),
         result: p.made ? t('history.made') : t('history.missed'),
         value: p.value,
       });
+      if (p.x === undefined) return `${text} · ${t('history.unplaced')}`;
+      return p.approximate ? `${text} · ${t('history.approximate')}` : text;
     }
     case 'free_throw': {
       const p = payload as typeof event.payload;
@@ -114,4 +117,42 @@ export function isEditable(item: HistoryItem): boolean {
 
 export function matchHref(match: Pick<Match, 'id' | 'status'>): string {
   return match.status === 'live' ? `/matches/${match.id}/live` : `/matches/${match.id}`;
+}
+
+/** One-line, translated description of an action understood from a sentence. */
+export function describeAction(t: TFunction, match: Match, action: MatchAction): string {
+  const list = (jerseys: string[]) => jerseys.map((j) => `#${j}`).join(' ');
+  switch (action.type) {
+    case 'shot': {
+      const result = action.made ? t('history.made') : t('history.missed');
+      const text = action.value
+        ? t('history.items.shot', { jersey: action.jersey, result, value: action.value })
+        : t('voice.shotNoValue', { jersey: action.jersey, result });
+      return action.zone ? `${text} · ${t(`stats.zones.${action.zone}`)}` : text;
+    }
+    case 'free_throw':
+      return t('history.items.free_throw', {
+        jersey: action.jersey,
+        made: action.made,
+        attempted: action.attempted,
+      });
+    case 'foul':
+      return t('history.items.foul', { jersey: action.jersey, kind: t(`fouls.${action.kind}`) });
+    case 'bench_technical':
+      return t('history.items.bench_technical', { target: t(`live.${action.target}`) });
+    case 'opponent_score':
+      return t('history.items.opponent_score', { points: action.points });
+    case 'opponent_foul':
+      return t('history.items.opponent_foul');
+    case 'substitution': {
+      const text = t('voice.substitution', { in: list(action.in), out: list(action.out) });
+      return action.remaining === undefined ? text : `${formatClock(action.remaining)} · ${text}`;
+    }
+    case 'timeout':
+      return t('history.items.timeout', {
+        team: action.team === 'us' ? match.teamName : match.opponent,
+      });
+    case 'undo':
+      return t('voice.undo');
+  }
 }

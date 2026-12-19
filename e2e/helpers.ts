@@ -48,3 +48,11 @@ export async function tapCourt(page: Page, x: number, y: number) {
   const scale = box.width / 15.7;
   await page.mouse.click(box.x + (x + 7.85) * scale, box.y + (y + 0.35) * scale);
 }
+
+/** V1 entry: tap the court for each shot (V2 records shots without the court by default). */
+export async function placeShotsOnCourt(page: Page) {
+  await page.goto('/#/settings');
+  await page.getByLabel('Place shots on the court').click();
+  await expect(page.getByLabel('Place shots on the court')).toBeChecked();
+  await page.goto('/#/');
+}

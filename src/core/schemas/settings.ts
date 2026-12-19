@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { DEFAULT_LIVE_ALERTS, liveAlertSettingsSchema } from '../match/alerts';
 
 export const SUPPORTED_LANGUAGES = ['en', 'fr'] as const;
 export type Language = (typeof SUPPORTED_LANGUAGES)[number];
@@ -17,6 +18,12 @@ export const appSettingsSchema = z.object({
   installBannerDismissedAt: z.iso.datetime().nullable().default(null),
   lastBackupAt: z.iso.datetime().nullable().default(null),
   backupReminderSnoozedUntil: z.iso.datetime().nullable().default(null),
+  /**
+   * Live entry: tap the court for each shot (V1), or quick entry with only 2 or 3 points
+   * (V2 default: the coach has no time to place shots on the bench).
+   */
+  placeShotsOnCourt: z.boolean().default(false),
+  liveAlerts: liveAlertSettingsSchema.default(DEFAULT_LIVE_ALERTS),
 });
 
 export type AppSettings = z.infer<typeof appSettingsSchema>;
