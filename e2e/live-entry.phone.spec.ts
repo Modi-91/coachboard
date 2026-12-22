@@ -115,7 +115,7 @@ test('records a whole game live on a phone', async ({ page }) => {
   await expect(timeouts.getByLabel('Owls: 3 timeouts left')).toBeVisible();
   await page.locator('#main').getByRole('button', { name: 'End game' }).last().click();
 
-  await expect(page.getByText('Win')).toBeVisible();
+  await expect(page.getByText('Win', { exact: true })).toBeVisible();
   // Minutes and plus-minus: #7 played the whole game (+2), #9 left at 7:32 of Q1 (2 min).
   await expect(page.getByRole('row', { name: '7 Morel 3 0/0 1/1 0/0 0 40 +2' })).toBeVisible();
   await expect(page.getByRole('row', { name: '4 Petit 1 0/0 0/0 1/2 0 40 +2' })).toBeVisible();
