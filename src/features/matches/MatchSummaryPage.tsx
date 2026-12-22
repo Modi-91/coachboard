@@ -18,6 +18,8 @@ import { ListSkeleton } from '@/ui/components/Skeleton';
 import { cn } from '@/ui/cn';
 import { useToast } from '@/ui/toast';
 import { GameStats } from '@/features/stats/GameStats';
+import { RecapCard } from '@/features/recap/RecapCard';
+import { useRecap } from '@/features/recap/useRecap';
 import { periodLabel, signed } from './labels';
 import { useMatch } from './useMatch';
 
@@ -33,6 +35,7 @@ export function MatchSummaryPage() {
   const toast = useToast();
   const { settings } = useSettings();
   const [sharing, setSharing] = useState(false);
+  const recapJob = useRecap(data?.match);
   if (data === undefined) return <ListSkeleton rows={4} />;
   if (data === null) return <p className="text-muted">{t('errors.MATCH_NOT_FOUND')}</p>;
   const { match, state, run, readOnly } = data;
@@ -109,6 +112,8 @@ export function MatchSummaryPage() {
           {t(`matches.status.${match.status}`)}
         </p>
       </Card>
+
+      {state.ended ? <RecapCard match={match} state={state} job={recapJob} /> : null}
 
       <Card>
         <SectionTitle>{t('summary.byPeriod')}</SectionTitle>
@@ -331,6 +336,8 @@ export function MatchSummaryPage() {
                 safe(async () => {
                   await matchRepository.validateMatch(match.id);
                   toast.show(t('summary.validated'));
+                  // The recap is written in the background: the coach can leave the page.
+                  void recapJob.generate({ auto: true });
                 })
               }
             >
