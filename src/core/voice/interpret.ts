@@ -1,13 +1,12 @@
 import { z } from 'zod';
 import { wrapContext } from '../agent/delimit';
 import { MATCH_ACTIONS_PROMPT } from '../agent/prompts/match-actions';
-import { parseTextToolCalls, textToolInstructions } from '../agent/text-tools';
+import { askForTool } from '../agent/oneshot';
 import {
   ProviderError,
   ZERO_USAGE,
   type ChatProvider,
   type ProviderErrorKind,
-  type ProviderTurn,
   type ToolSpec,
   type Usage,
 } from '../agent/types';
@@ -100,34 +99,17 @@ async function askModel(
   text: string,
   context: string,
   signal: AbortSignal | undefined,
-): Promise<{ input: unknown; usage: Usage } | { input: null; usage: Usage }> {
-  const spec = proposeMatchActionsSpec();
-  const request = (textMode: boolean) =>
-    provider.complete({
-      system: {
-        instructions: textMode
-          ? `${MATCH_ACTIONS_PROMPT}\n\n${textToolInstructions([spec])}`
-          : MATCH_ACTIONS_PROMPT,
-        context,
-      },
-      messages: [{ role: 'user', text }],
-      tools: textMode ? [] : [spec],
-      toolChoice: 'auto',
-      maxOutputTokens: 1_500,
-      signal,
-    });
-  let turn: ProviderTurn;
-  let textMode = false;
-  try {
-    turn = await request(false);
-  } catch (error) {
-    if (!(error instanceof ProviderError) || error.kind !== 'tools_unsupported') throw error;
-    textMode = true;
-    turn = await request(true);
-  }
-  const calls = textMode ? parseTextToolCalls(turn.text, 'match') : turn.toolCalls;
-  const call = calls.find((c) => c.name === PROPOSE_MATCH_ACTIONS);
-  return { input: call ? call.input : null, usage: turn.usage };
+): Promise<{ input: unknown; usage: Usage }> {
+  return askForTool({
+    provider,
+    instructions: MATCH_ACTIONS_PROMPT,
+    context,
+    user: text,
+    spec: proposeMatchActionsSpec(),
+    maxOutputTokens: 1_500,
+    signal,
+    idPrefix: 'match',
+  });
 }
 
 export async function interpretPhrase(options: InterpretOptions): Promise<Interpretation> {

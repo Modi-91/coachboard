@@ -7,6 +7,7 @@ export * from './loop';
 export * from './numbers';
 export * from './pricing';
 export * from './text-tools';
+export * from './oneshot';
 export { SYSTEM_PROMPT, SYSTEM_PROMPT_VERSION } from './prompts/system-prompt';
 export {
   TOOL_DESCRIPTIONS,
