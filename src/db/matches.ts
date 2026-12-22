@@ -13,6 +13,7 @@ import {
   type MatchPlayer,
   type NewMatchEvent,
 } from '@/core/schemas/match';
+import { matchRecapSchema, type MatchRecap } from '@/core/schemas/recap';
 import { db as defaultDb, type CoachBoardDB } from './db';
 import { createSettingsRepository } from './settings';
 
@@ -140,6 +141,19 @@ export function createMatchRepository(db: CoachBoardDB = defaultDb) {
         status: 'validated',
         updatedAt: new Date().toISOString(),
       });
+    },
+
+    /**
+     * Stores the AI recap with the game (replaces the previous one). Changes `updatedAt` so
+     * that the recap goes with the next backup and wins when the game is shared again.
+     */
+    async saveRecap(matchId: string, recap: MatchRecap): Promise<void> {
+      const parsed = matchRecapSchema.parse(recap);
+      const updated = await db.matches.update(matchId, {
+        recap: parsed,
+        updatedAt: new Date().toISOString(),
+      });
+      if (updated === 0) throw new DomainError('MATCH_NOT_FOUND');
     },
 
     async deleteMatch(matchId: string): Promise<void> {

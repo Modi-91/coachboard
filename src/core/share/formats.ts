@@ -12,7 +12,8 @@ import { trainingPlanSchema } from '../schemas/training';
 /**
  * Version 2 adds timeout events to games, version 3 lineup events, version 4 substitution
  * events, version 5 the `coachboard-bundle` format, version 6 shots without a position
- * (quick and voice entry). Older versions are still read: every
+ * (quick and voice entry); since V2 a game may also carry its optional AI recap, which
+ * older apps simply ignore. Older versions are still read: every
  * change is additive, and a device running an older app answers "newer version" to a newer
  * file instead of failing on an unknown event.
  */

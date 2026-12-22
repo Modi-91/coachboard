@@ -114,6 +114,29 @@ describe('match repository', () => {
     });
   });
 
+  it('stores the AI recap with a validated game, and it survives the schema', async () => {
+    const { matches, input } = await setup();
+    const match = await matches.createMatch(input);
+    await matches.validateMatch(match.id);
+    const recap = {
+      verdict: 'Won in the last quarter.',
+      keyPoints: ['12 points in Q4.'],
+      priorities: ['Free throws.'],
+      language: 'en' as const,
+      generatedAt: '2026-12-03T20:00:00.000Z',
+      promptVersion: '1.0.0',
+      unsourced: [],
+    };
+    await matches.saveRecap(match.id, recap);
+    const saved = await matches.getMatch(match.id);
+    expect(saved?.recap).toEqual(recap);
+    expect(saved?.status).toBe('validated');
+    expect(saved!.updatedAt >= match.updatedAt).toBe(true);
+    await expect(matches.saveRecap(crypto.randomUUID(), recap)).rejects.toMatchObject({
+      code: 'MATCH_NOT_FOUND',
+    });
+  });
+
   it('refuses events on a device that is not the editor (read-only after hand-off)', async () => {
     const { matches, input } = await setup();
     const match = await matches.createMatch(input);
