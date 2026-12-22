@@ -52,6 +52,9 @@ const normalize = (value: string) =>
  * not anonymized, a first name, last name or full name. Null when nothing or several match.
  */
 export function resolvePlayer(ctx: AgentContext, query: string): MatchPlayer | null {
+  // The app itself may ask by id (after-game jobs); the model only knows jerseys and names.
+  const byId = ctx.roster.find((p) => p.playerId === query.trim());
+  if (byId) return byId;
   const q = normalize(query).replace(/^#/, '');
   const byJersey = ctx.roster.filter((p) => p.jersey === q);
   if (byJersey.length === 1) return byJersey[0]!;

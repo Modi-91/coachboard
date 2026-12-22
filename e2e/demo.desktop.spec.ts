@@ -33,6 +33,23 @@ test('the demo data fills every screen', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Add my key' })).toBeVisible();
 });
 
+test('follows a player over the last games', async ({ page }) => {
+  await page.getByRole('link', { name: 'Stats' }).click();
+  await page.getByRole('link', { name: /Lucas Moreau/ }).click();
+  await expect(page.getByRole('heading', { name: 'Progression' })).toBeVisible();
+  await expect(page.getByTestId('progress-trend')).toContainText('Last 3 games');
+  await page
+    .locator('label')
+    .filter({ hasText: /^Fouls$/ })
+    .click();
+  await expect(page.getByRole('img', { name: 'Fouls, game by game' })).toBeVisible();
+  // Without an AI running, the comment button is there and explains the failure.
+  await page.getByRole('button', { name: 'Comment with the AI' }).click();
+  await expect(page.getByRole('alert').getByText(/could not comment/)).toBeVisible({
+    timeout: 15_000,
+  });
+});
+
 test('switches the whole interface to French', async ({ page }) => {
   await page.getByRole('link', { name: 'Settings' }).click();
   await page.getByText('Français', { exact: true }).click();

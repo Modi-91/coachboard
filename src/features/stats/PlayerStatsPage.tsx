@@ -18,8 +18,7 @@ import { FilterBar } from './FilterBar';
 import { NO_FILTER, type FilterValues } from './filters';
 import { formatAverage, periodKeyLabel } from './format';
 import { FoulsCard } from './FoulsCard';
-import { LineChart } from './LineChart';
-import { niceTicks } from './ticks';
+import { ProgressCard } from './ProgressCard';
 import { ShootingTiles, StatTile } from './StatTile';
 import { ShotChart } from './ShotChart';
 import { playersOf, useTeamGames } from './useTeamGames';
@@ -71,8 +70,6 @@ export function PlayerStatsPage() {
     `${n > 0 ? '+' : n < 0 ? '−' : ''}${formatAverage(Math.abs(n), lang)}`;
   const shortDate = (iso: string) =>
     formatDate(iso, i18n.language, { day: 'numeric', month: 'short' });
-  const maxPoints = Math.max(...summary.lines.map((l) => l.points), 4);
-  const ticks = niceTicks(0, maxPoints, 3);
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
@@ -114,24 +111,7 @@ export function PlayerStatsPage() {
         </div>
       </Card>
 
-      {summary.lines.length >= 2 ? (
-        <Card>
-          <SectionTitle>{t('stats.pointsEvolution')}</SectionTitle>
-          <LineChart
-            points={summary.lines.map((line) => ({
-              y: line.points,
-              label: `${shortDate(line.date)} · ${line.opponent} · ${t('stats.pts', { count: line.points })}`,
-            }))}
-            yMin={0}
-            yMax={ticks.at(-1) ?? maxPoints}
-            yTicks={ticks}
-            formatTick={String}
-            ariaLabel={t('stats.pointsEvolution')}
-            height={140}
-            dots
-          />
-        </Card>
-      ) : null}
+      <ProgressCard teamId={teamId} playerId={playerId} lines={summary.lines} />
 
       <div className="bg-bg/95 sticky top-0 z-20 -mx-1 px-1 py-2 backdrop-blur">
         <FilterBar

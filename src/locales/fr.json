@@ -1068,5 +1068,73 @@
     "missed_streak": "#{{jersey}} a raté {{count}} tirs de suite.",
     "opponent_run": "Série de {{points}}-0 pour l'adversaire : pense au temps mort.",
     "last_timeout": "Dernier temps mort de la mi-temps utilisé."
+  },
+  "recap": {
+    "title": "Résumé du match",
+    "aiBadge": "IA",
+    "localBadge": "Faits clés",
+    "keyPoints": "Points clés",
+    "priorities": "À travailler à l'entraînement",
+    "writing": "L'IA écrit le résumé…",
+    "generate": "Générer avec l'IA",
+    "regenerate": "Régénérer le résumé",
+    "noAi": "Configurez une IA pour obtenir un résumé rédigé avec des priorités d'entraînement.",
+    "openSettings": "Ouvrir les Réglages",
+    "writtenAt": "Rédigé par l'IA le {{date}}. Relisez-le avant de le partager.",
+    "unsourced_one": "{{count}} chiffre introuvable dans les données du match ({{figures}}) : vérifiez-le.",
+    "unsourced_other": "{{count}} chiffres introuvables dans les données du match ({{figures}}) : vérifiez-les.",
+    "failed": "L'IA n'a pas pu écrire le résumé : {{reason}} Les faits clés sont affichés à la place.",
+    "errors": {
+      "noAnswer": "elle a répondu sans résumé utilisable. Réessayez.",
+      "timeout": "elle a mis trop de temps à répondre."
+    },
+    "shareText": "Partager le texte",
+    "shareImage": "Partager en image",
+    "copied": "Résumé copié : collez-le dans votre message.",
+    "imageSaved": "Image enregistrée dans vos téléchargements.",
+    "shareFailed": "Impossible de partager le résumé.",
+    "signature": "Résumé fait avec CoachBoard",
+    "facts": {
+      "won": "Victoire {{us}}–{{them}}, +{{margin}}",
+      "lost": "Défaite {{us}}–{{them}}, −{{margin}}",
+      "tied": "Match nul {{us}}–{{them}}",
+      "topScorer_one": "Meilleur marqueur : {{players}}, {{count}} point",
+      "topScorer_other": "Meilleur marqueur : {{players}}, {{count}} points",
+      "weakestPeriod": "Période la plus difficile : {{period}} ({{us}}–{{them}})",
+      "bestPeriod": "Meilleure période : {{period}} ({{us}}–{{them}})",
+      "freeThrows": "Lancers francs : {{made}}/{{attempted}} ({{pct}} %)",
+      "threePoints": "Tirs à 3 points : {{made}}/{{attempted}} ({{pct}} %)",
+      "fouls_one": "{{count}} faute d'équipe",
+      "fouls_other": "{{count}} fautes d'équipe",
+      "foulTrouble": "joueurs chargés : {{players}}",
+      "out": "exclu",
+      "bestPlusMinus": "Meilleur plus-moins : {{player}} ({{value}})"
+    }
+  },
+  "progress": {
+    "title": "Progression",
+    "metric": "Courbe",
+    "range": "Matchs",
+    "metrics": {
+      "points": "Points",
+      "shooting": "Tirs %",
+      "fouls": "Fautes",
+      "plus_minus": "+/−"
+    },
+    "last_one": "{{count}} dernier",
+    "last_other": "{{count}} derniers",
+    "all": "Tous",
+    "chartAria": "{{metric}}, match par match",
+    "tooFewForChart": "La courbe apparaît après 2 matchs terminés.",
+    "trend_one": "Dernier match : {{recent}}, contre {{earlier}} avant ({{change}}).",
+    "trend_other": "{{count}} derniers matchs : {{recent}} en moyenne, contre {{earlier}} avant ({{change}}).",
+    "noTrend": "Pas encore assez de matchs pour une tendance (il en faut 4, avec des données).",
+    "comment": "Commenter avec l'IA",
+    "recomment": "Nouveau commentaire IA",
+    "commenting": "L'IA lit les matchs…",
+    "commentTitle_one": "Commentaire IA sur {{count}} match",
+    "commentTitle_other": "Commentaire IA sur {{count}} matchs",
+    "noAi": "Configurez une IA pour obtenir un commentaire sur cette progression.",
+    "failed": "L'IA n'a pas pu commenter : {{reason}}"
   }
 }

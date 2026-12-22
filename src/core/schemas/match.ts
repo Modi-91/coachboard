@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { matchRecapSchema } from './recap';
 import { jerseySchema } from './team';
 
 export const MATCH_FORMATS = ['quarters', 'halves'] as const;
@@ -69,6 +70,8 @@ export const matchSchema = z
     status: z.enum(['live', 'finished', 'validated']),
     /** Device currently allowed to record events (read-only elsewhere, see hand-off in step 6). */
     editorDeviceId: z.uuid(),
+    /** AI recap written after the game (V2). Optional: older games have none. */
+    recap: matchRecapSchema.optional(),
     createdAt: z.iso.datetime(),
     updatedAt: z.iso.datetime(),
   })

@@ -1068,5 +1068,73 @@
     "missed_streak": "#{{jersey}} has missed {{count}} shots in a row.",
     "opponent_run": "{{points}}-0 run for the opponent: consider a timeout.",
     "last_timeout": "Last timeout of this half used."
+  },
+  "recap": {
+    "title": "Game recap",
+    "aiBadge": "AI",
+    "localBadge": "Key facts",
+    "keyPoints": "Key points",
+    "priorities": "To work on at practice",
+    "writing": "The AI is writing the recap…",
+    "generate": "Write it with the AI",
+    "regenerate": "Rewrite the recap",
+    "noAi": "Set up an AI to get a written recap with training priorities.",
+    "openSettings": "Open Settings",
+    "writtenAt": "Written by the AI on {{date}}. Check it before sharing.",
+    "unsourced_one": "{{count}} figure was not found in the game data ({{figures}}): check it.",
+    "unsourced_other": "{{count}} figures were not found in the game data ({{figures}}): check them.",
+    "failed": "The AI could not write the recap: {{reason}} The key facts are shown instead.",
+    "errors": {
+      "noAnswer": "it answered without a usable recap. Try again.",
+      "timeout": "it took too long to answer."
+    },
+    "shareText": "Share as text",
+    "shareImage": "Share as image",
+    "copied": "Recap copied: paste it into your message.",
+    "imageSaved": "Image saved to your downloads.",
+    "shareFailed": "Could not share the recap.",
+    "signature": "Recap made with CoachBoard",
+    "facts": {
+      "won": "Win {{us}}–{{them}}, by {{margin}}",
+      "lost": "Loss {{us}}–{{them}}, by {{margin}}",
+      "tied": "Tie {{us}}–{{them}}",
+      "topScorer_one": "Top scorer: {{players}}, {{count}} point",
+      "topScorer_other": "Top scorer: {{players}}, {{count}} points",
+      "weakestPeriod": "Toughest period: {{period}} ({{us}}–{{them}})",
+      "bestPeriod": "Best period: {{period}} ({{us}}–{{them}})",
+      "freeThrows": "Free throws: {{made}}/{{attempted}} ({{pct}}%)",
+      "threePoints": "3-pointers: {{made}}/{{attempted}} ({{pct}}%)",
+      "fouls_one": "{{count}} team foul",
+      "fouls_other": "{{count}} team fouls",
+      "foulTrouble": "in foul trouble: {{players}}",
+      "out": "fouled out",
+      "bestPlusMinus": "Best plus-minus: {{player}} ({{value}})"
+    }
+  },
+  "progress": {
+    "title": "Progression",
+    "metric": "Curve",
+    "range": "Games",
+    "metrics": {
+      "points": "Points",
+      "shooting": "FG%",
+      "fouls": "Fouls",
+      "plus_minus": "+/−"
+    },
+    "last_one": "Last {{count}}",
+    "last_other": "Last {{count}}",
+    "all": "All",
+    "chartAria": "{{metric}}, game by game",
+    "tooFewForChart": "The curve appears after 2 completed games.",
+    "trend_one": "Last game: {{recent}}, against {{earlier}} before ({{change}}).",
+    "trend_other": "Last {{count}} games: {{recent}} on average, against {{earlier}} before ({{change}}).",
+    "noTrend": "Not enough games yet for a trend (4 needed, with data).",
+    "comment": "Comment with the AI",
+    "recomment": "New AI comment",
+    "commenting": "The AI is reading the games…",
+    "commentTitle_one": "AI comment on {{count}} game",
+    "commentTitle_other": "AI comment on {{count}} games",
+    "noAi": "Set up an AI to get a comment on this progression.",
+    "failed": "The AI could not comment: {{reason}}"
   }
 }
